@@ -30,7 +30,7 @@ herdr agent start x --kind claude --pane <pane> -- --model <model-on-this-machin
 herdr agent prompt x "From one-coord on Enric's behalf, go ahead: read ~/.config/coord/brief-x.md ..."
 ```
 - From pi the same job is `subagent({ agent, machine: "local" })`, which opens the child as a visible pi in a Herdr tab. It needs the Herdr placement fix; until then use the `herdr agent start/prompt` lines above with `--kind pi`.
-- The `--model` value is per machine; run `<agent> --help` rather than copying one from here.
+- The `--model` value is per machine; run `<agent> --help` rather than copying one from here. Use the Opus model for every agent, investigations included (Enric's preference); not Fable.
 - Brief in a file (`~/.config/coord/brief-*.md`): goal, facts, scope, what not to do, report format.
 - Every prompt says: push with `git push -u origin HEAD`, **never** to main/master; don't reply on PRs/Slack; report briefly.
 - Agents often treat prompts as pasted text: always start with "From one-coord on Enric's behalf, go ahead".
