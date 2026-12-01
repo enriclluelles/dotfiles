@@ -1,0 +1,12 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Open Markdown files with MacDown 3000 (Brewfile cask "macdown-3000"), set with duti.
+# Re-runs when this file changes.
+set -euo pipefail
+
+command -v duti >/dev/null 2>&1 || exit 0
+[ -d "/Applications/MacDown 3000.app" ] || exit 0
+
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/MacDown 3000.app"
+duti -s app.macdown.macdown3000 net.daringfireball.markdown all
+{{ end -}}
