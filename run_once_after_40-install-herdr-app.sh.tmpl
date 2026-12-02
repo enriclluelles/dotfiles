@@ -1,0 +1,24 @@
+{{- if eq .chezmoi.os "linux" -}}
+#!/bin/bash
+# Install the Herdr desktop app and herdr-core (`hc`), the runtime that the
+# app, rodeo (mise) and the herdr Mobile phone app all talk to. The old
+# herdr TUI (mise) runs its own server and is a separate product.
+#
+# These aren't on GitHub releases or in the mise registry; herdr ships them
+# from releases.herdr.dev with its own checksum-verifying installers. After
+# the first install, the app keeps itself and the core up to date
+# (`hc update` hands live terminals over to the new core), so this only runs
+# the installers when something is missing instead of pinning versions.
+
+set -euo pipefail
+
+releases="https://releases.herdr.dev"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+
+# The app installer also installs the core when there is none.
+if [ ! -x "$data/herdr-app/herdr-app" ]; then
+  curl -fsSL "$releases/app/install.sh" | sh
+elif [ ! -x "$HOME/.local/bin/herdr-core" ]; then
+  curl -fsSL "$releases/core/install.sh" | sh
+fi
+{{- end }}
