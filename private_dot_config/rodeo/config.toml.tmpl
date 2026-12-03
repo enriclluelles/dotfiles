@@ -1,0 +1,95 @@
+# rodeo reads the Herdr TUI config format; this is the config herdr used.
+# Written by herdr itself on first run; kept here so chezmoi apply does not
+# re-trigger the onboarding flow.
+onboarding = false
+
+# Mirrors the Omarchy tmux config in config/tmux/tmux.conf
+# tmux session -> herdr workspace, tmux window -> herdr tab, tmux pane -> herdr pane
+
+[theme]
+# tmux ran on the terminal's own palette (bg=default, fg=default, ANSI blue accents)
+name = "terminal"
+
+[theme.custom]
+# The active tab is drawn as panel_bg text on an accent background, so panel_bg
+# has to be dark for it to read - same colors as status-left's "#[fg=black,bg=blue]"
+panel_bg = "black"
+
+[terminal]
+# Same reason tmux.conf sets default-shell explicitly: leaving this empty
+# makes herdr fall back to $SHELL, which is stale (bash) in any desktop
+# session that started before chsh ran.
+#
+# Resolved at apply time rather than hardcoded: zsh is /usr/bin/zsh on Linux
+# but /bin/zsh on macOS, and a default_shell pointing at a missing binary
+# makes every new pane die on spawn. Mirrors tmux.conf's `command -v zsh`.
+default_shell = "{{ lookPath "zsh" | default "/usr/bin/zsh" }}"
+
+# Matches -c "#{pane_current_path}" on every split, window, and session
+new_cwd = "follow"
+
+# Pass kitty graphics protocol images (icat, Claude image previews) through to
+# the outer terminal instead of dropping them.
+kitty_graphics = true
+
+[ui]
+accent = "blue"
+
+# tmux drew single-line dividers between adjacent panes and no outer frame
+pane_gaps = false
+pane_outer_borders = false
+
+# tmux had no scrollbar column beside its panes
+pane_scrollbars = false
+
+# kill-window and kill-session never asked
+confirm_close = false
+
+# automatic-rename gave windows a name without prompting
+prompt_new_tab_name = false
+
+# set -g mouse on
+mouse_capture = true
+
+# status-right had the zoom flag followed by #h
+tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
+
+# set -g set-titles on / set -g set-titles-string '#h:#W', where tmux's #W was
+# the basename of the pane cwd. This is what Hyprland shows in the group bar,
+# and it resolves on the server so remote sessions name the remote host.
+window_title = "{hostname}: {workspace}"
+agent_panel_sort = "spaces"
+
+[keys]
+# tmux cycled sessions with prefix+( / prefix+); herdr mirrors its tab cycling
+# (prefix+n / prefix+p) one modifier up, since prefix+shift+n is new_workspace.
+previous_workspace = "prefix+ctrl+p"
+next_workspace = "prefix+ctrl+n"
+
+# tmux had no session equivalent, but prefix+1..9 already switches tabs, so the
+# shifted row jumps straight to a workspace without cycling.
+switch_workspace = "prefix+shift+1..9"
+
+# tmux used prefix+" / prefix+% for the two splits; these name each split after
+# the direction the new pane grows in, so the mnemonic letter matches the axis.
+split_vertical = "prefix+v"
+split_horizontal = "prefix+s"
+
+# Create a new Git worktree checkout behind a new workspace
+new_worktree = "prefix+ctrl+g"
+
+# Delete the Git worktree checkout behind the focused workspace (opens Herdr's built-in confirmation dialog)
+remove_worktree = "prefix+ctrl+d"
+
+# split_horizontal takes over the default prefix+s, so settings moves one
+# modifier up to keep the same mnemonic letter.
+settings = "prefix+shift+s"
+
+# Fuzzy-find any workspace, tab or pane (fzf in a popup) and jump to it.
+# Inside the picker: ctrl-a all, ctrl-w workspaces, ctrl-t tabs, ctrl-p panes.
+[[keys.command]]
+key = "prefix+f"
+type = "popup"
+command = "herdr-find"
+width = "85%"
+height = "80%"

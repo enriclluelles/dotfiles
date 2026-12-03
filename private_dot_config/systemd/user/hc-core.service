@@ -1,0 +1,15 @@
+[Unit]
+Description=Start herdr-core (hc) at login so Collie and phones find it after a reboot
+# hc runs its own core in a transient systemd unit and keeps it alive across
+# logout (linger). This only kicks it once; `hc server start` is a no-op when
+# the core is already up. Inside the graphical session so terminals get
+# WAYLAND_DISPLAY etc.
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/zsh -lc 'exec hc server start'
+
+[Install]
+WantedBy=graphical-session.target

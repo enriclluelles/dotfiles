@@ -1,0 +1,7 @@
+{{- if eq .chezmoi.os "linux" -}}
+#!/bin/bash
+# hc-core.service hash: {{ include "private_dot_config/systemd/user/hc-core.service" | sha256sum }}
+set -euo pipefail
+systemctl --user daemon-reload
+systemctl --user enable hc-core.service
+{{- end }}
