@@ -6,7 +6,7 @@ prints only what changed between the last two snapshots, so the coordinating
 agent reasons about changes instead of re-reading everything.
 
   coord add pr <owner/repo> <number> [--note TEXT]
-  coord add agent <name|pane_id> [--note TEXT]
+  coord add agent <space|tab|space/tab|address> [--note TEXT]
   coord add item <title> [--owner WHO] [--next STEP]
   coord edit <id> [--note|--owner|--next TEXT]
   coord rm <id>
@@ -18,7 +18,7 @@ agent reasons about changes instead of re-reading everything.
 
 Files: items in ~/.config/coord/items.yaml, snapshots in
 ~/.local/state/coord/{latest,previous}.json, 24h of history in
-~/.local/state/coord/history/, last sweep base in sweep.json. Only stdlib; calls gh and herdr.
+~/.local/state/coord/history/, last sweep base in sweep.json. Only stdlib; calls gh and hc (herdr-core).
 """
 from __future__ import annotations
 
@@ -276,35 +276,52 @@ def output_hash(text: str) -> str:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()[:16]
 
 
-def fetch_agents(tracked: list[dict]) -> dict:
-    agents = json.loads(run(["herdr", "agent", "list"]))["result"]["agents"]
-    try:
-        ws = json.loads(run(["herdr", "workspace", "list"]))["result"]["workspaces"]
-        labels = {w["workspace_id"]: w["label"] for w in ws}
-    except Exception:
-        labels = {}
-    tracked_refs = {t.get("agent") for t in tracked}
+AGENT_SOURCE = "hc"  # herdr-core; snapshots from the legacy `herdr` CLI have no agentSource
 
-    def read(pane: str) -> str | None:
+
+def agent_matches(ref: str, a: dict) -> bool:
+    """A tracked agent ref names a space, a tab, 'space/tab', a terminal name or an address."""
+    ref = ref.strip()
+    return ref in (a.get("workspace"), a.get("tab"), a.get("name"), a.get("address"),
+                   f"{a.get('workspace')}/{a.get('tab')}", a.get("where"))
+
+
+def fetch_agents(tracked: list[dict]) -> dict:
+    """Agents are hc terminals running a coding agent (those with an agent status)."""
+    terms = json.loads(run(["hc", "ls"]))["terminals"]
+    terms = [t for t in terms if t.get("status")]  # plain shells have no status
+
+    def detail(addr: str) -> tuple[dict, str | None]:
         try:
-            return output_hash(run(["herdr", "pane", "read", pane, "--source", "visible",
-                                    "--lines", str(AGENT_LINES), "--format", "text"], timeout=15))
+            info = json.loads(run(["hc", "get", addr], timeout=15))
+        except (RuntimeError, json.JSONDecodeError):
+            info = {}
+        try:  # --lines 0: visible screen only, never scrolls the app
+            h = output_hash(run(["hc", "read", addr, "--lines", "0"], timeout=15))
         except RuntimeError:
-            return None
+            h = None
+        return info, h
 
     with cf.ThreadPoolExecutor(8) as ex:
-        hashes = dict(zip([a["pane_id"] for a in agents], ex.map(read, [a["pane_id"] for a in agents])))
+        details = dict(zip([t["address"] for t in terms], ex.map(detail, [t["address"] for t in terms])))
+    refs = [t["agent"] for t in tracked if t.get("agent")]
     out = {}
-    for a in agents:
-        pane = a["pane_id"]
-        out[pane] = {
-            "name": a.get("name"), "pane": pane, "agent": a.get("agent"),
-            "workspace": labels.get(a["workspace_id"], a["workspace_id"]),
-            "title": a.get("terminal_title_stripped") or "",
-            "status": a.get("agent_status"),
-            "outputHash": hashes.get(pane),
-            "tracked": bool({a.get("name"), pane} & tracked_refs),
+    for t in terms:
+        addr = t["address"]
+        info, h = details[addr]
+        where = (info.get("labels") or {}).get("where") or t.get("where") or ""
+        space, _, tab = where.partition(" / ")
+        status = t.get("status") or (info.get("status") or {}).get("state")
+        if t.get("state") != "live":
+            status = "exited"
+        a = {
+            "name": info.get("name"), "address": addr, "pane": addr, "agent": t.get("agent"),
+            "workspace": space or addr, "tab": tab, "where": where,
+            "title": info.get("title") or "", "status": status, "turn": t.get("turn"),
+            "outputHash": h,
         }
+        a["tracked"] = any(agent_matches(r, a) for r in refs)
+        out[addr] = a
     return out
 
 
@@ -347,9 +364,10 @@ def take_snapshot() -> dict:
     snap = {
         "schema": SCHEMA, "takenAt": now_iso(),
         "prs": prs, "agents": agents, "agentsError": agents_err,
+        "agentSource": AGENT_SOURCE if not agents_err else prev.get("agentSource"),
         "missingTrackedAgents": sorted(
             i["agent"] for i in items if i["kind"] == "agent"
-            and not any(i["agent"] in (a.get("name"), a["pane"]) for a in agents.values())),
+            and not any(agent_matches(i["agent"], a) for a in agents.values())),
         "items": [i for i in items if i["kind"] == "item"],
     }
     STATE_DIR.mkdir(parents=True, exist_ok=True)
@@ -508,7 +526,7 @@ def diff_pr(key: str, a: dict | None, b: dict | None) -> list[dict]:
 
 def agent_label(x: dict) -> str:
     name = x.get("name") or x["pane"]
-    return f"{name} [{x['workspace']}]" + (f" {x['title'][:50]!r}" if x.get("title") else "")
+    return f"{name} [{x.get('where') or x['workspace']}]" + (f" {x['title'][:50]!r}" if x.get("title") else "")
 
 
 def diff_agent(key: str, a: dict | None, b: dict | None) -> list[dict]:
@@ -516,8 +534,8 @@ def diff_agent(key: str, a: dict | None, b: dict | None) -> list[dict]:
         return [ev("agents", key, "gone", f"{agent_label(a)}: gone")]
     lbl = agent_label(b)
     if a is None:
-        if b["status"] == "blocked":
-            return [ev("agents", key, "blocked", f"{lbl}: new agent, BLOCKED (needs approval/answer)", high=True)]
+        if b["status"] in ("blocked", "error"):
+            return [ev("agents", key, b["status"], f"{lbl}: new agent, {b['status'].upper()} (needs a person)", high=True)]
         return [ev("agents", key, "new", f"{lbl}: new agent ({b['status']})")]
     if b.get("stale"):
         return []
@@ -526,6 +544,10 @@ def diff_agent(key: str, a: dict | None, b: dict | None) -> list[dict]:
     if sa != sb:
         if sb == "blocked":
             E.append(ev("agents", key, "blocked", f"{lbl}: BLOCKED (needs approval/answer)", high=True))
+        elif sb == "error":
+            E.append(ev("agents", key, "error", f"{lbl}: ERROR (agent stopped on an error)", high=True))
+        elif sb == "exited":
+            E.append(ev("agents", key, "exited", f"{lbl}: exited ({sa} -> exited)"))
         elif sa == "working" and sb in ("idle", "done"):
             E.append(ev("agents", key, "finished", f"{lbl}: finished ({sa} -> {sb})"))
         elif sa == "blocked":
@@ -559,12 +581,18 @@ def compute_diff(prev: dict, cur: dict) -> list[dict]:
     for k in sorted(pp.keys() | cp.keys()):
         E += diff_pr(k, pp.get(k), cp.get(k))
     pa, ca = prev.get("agents", {}), cur.get("agents", {})
+    if prev.get("agentSource") != cur.get("agentSource") and not cur.get("agentsError"):
+        # Agent ids changed with the source (legacy herdr panes -> hc addresses): one baseline line, not N gone/new.
+        E.append(ev("agents", "source", "source_changed",
+                     f"agents now read from {cur.get('agentSource')}: {len(ca)} agents "
+                     f"({sum(a['status'] == 'working' for a in ca.values())} working); baseline, no per-agent diff"))
+        pa = ca
     if cur.get("agentsError") and not prev.get("agentsError"):
-        E.append(ev("agents", "herdr", "fetch_error", f"herdr: {cur['agentsError']}"))
+        E.append(ev("agents", "hc", "fetch_error", f"hc: {cur['agentsError']}"))
     for k in sorted(pa.keys() | ca.keys(), key=lambda k: ((ca.get(k) or pa.get(k))["workspace"], k)):
         E += diff_agent(k, pa.get(k), ca.get(k))
     for name in sorted(set(cur.get("missingTrackedAgents", [])) - set(prev.get("missingTrackedAgents", []))):
-        E.append(ev("agents", name, "tracked_missing", f"{name}: tracked agent not found in herdr"))
+        E.append(ev("agents", name, "tracked_missing", f"{name}: tracked agent not found in hc"))
     E += diff_items(prev.get("items", []), cur.get("items", []))
     return E
 
@@ -660,7 +688,7 @@ def cmd_add(args) -> None:
         it = {"id": f"{repo}#{num}", "kind": "pr", "repo": repo, "number": num}
     elif args.kind == "agent":
         if len(args.what) != 1:
-            die("usage: coord add agent <name|pane_id>")
+            die("usage: coord add agent <space|tab|space/tab|address>")
         it = {"id": f"agent:{args.what[0]}", "kind": "agent", "agent": args.what[0]}
     else:
         title = " ".join(args.what)
@@ -713,7 +741,7 @@ def cmd_ls(args) -> None:
                 extra = (f"  {p['title'][:50]!r} [{'merged' if p['merged'] else p['state'].lower()}, "
                          f"CI {CI_COLOR.get(p['ci']['state'], '?')}, {(p['reviewDecision'] or 'no review').lower()}{q}]")
         elif it["kind"] == "agent":
-            m = [a for a in agents if it["agent"] in (a.get("name"), a["pane"])]
+            m = [a for a in agents if agent_matches(it["agent"], a)]
             extra = f"  [{m[0]['status']}] {m[0]['workspace']}" if m else "  [not seen]"
         elif it["kind"] == "item":
             extra = f"  {it.get('title')!r} owner={it.get('owner') or '-'} next={it.get('next') or '-'}"
@@ -729,7 +757,7 @@ def cmd_snapshot(args) -> None:
     errs = [k for k, v in snap["prs"].items() if v.get("error")]
     print(f"{LATEST}: {len(snap['prs'])} PRs, {len(snap['agents'])} agents, {len(snap['items'])} items"
           + (f"; errors: {', '.join(errs)}" if errs else "")
-          + (f"; herdr: {snap['agentsError']}" if snap["agentsError"] else ""))
+          + (f"; hc: {snap['agentsError']}" if snap["agentsError"] else ""))
 
 
 def cmd_diff(args) -> None:
@@ -802,7 +830,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(prog="coord", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("add", help="track a PR, herdr agent or free-form item")
+    p = sub.add_parser("add", help="track a PR, Herdr agent (hc space, tab, space/tab or address) or free-form item")
     p.add_argument("kind", choices=["pr", "agent", "item"])
     p.add_argument("what", nargs="*")
     p.add_argument("--note")

@@ -116,7 +116,7 @@ On first launch, LazyVim will automatically:
 
 ### coord (coordinator state)
 
-`~/.local/bin/coord` (source: `dot_local/bin/executable_coord`, Python 3 stdlib, calls `gh` and `herdr`) collects PR and Herdr agent state so the coordinating agent only reasons about what changed.
+`~/.local/bin/coord` (source: `dot_local/bin/executable_coord`, Python 3 stdlib, calls `gh` and `hc` (herdr-core)) collects PR and Herdr agent state so the coordinating agent only reasons about what changed.
 
 ```bash
 coord add pr factorialco/factorial 130027 --note "routines"   # also: add agent <name>, add item <title> --owner X --next Y
@@ -124,8 +124,8 @@ coord ls                       # tracked items + last known state (items in ~/.c
 coord snapshot                 # ~/.local/state/coord/latest.json (previous.json keeps the one before)
 coord diff --since 2h          # changes since the oldest snapshot at/after a time (30m, 2h, ISO; 24h kept)
 coord sweep                    # snapshot + changes since the last sweep, then move the sweep marker
-coord diff [--json]            # only changes: merged, CI red/green, reviews, queue drops, comments, digger apply/plan, agents finished/blocked
-coord watch                    # snapshot + diff + macOS notification for: plain `digger apply`, CI red, dropped from queue, agent blocked
+coord diff [--json]            # only changes: merged, CI red/green, reviews, queue drops, comments, digger apply/plan, agents finished/blocked/error
+coord watch                    # snapshot + diff + macOS notification for: plain `digger apply`, CI red, dropped from queue, agent blocked or in error
 coord watch --install          # run watch every 5 min via LaunchAgent (off by default); --uninstall, --status
 ```
 
