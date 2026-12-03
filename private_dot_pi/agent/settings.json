@@ -21,6 +21,9 @@
     "npm:pi-deepinfra"
   ],
   "theme": "dark",
+  "terminal": {
+    "images": "kitty"
+  },
   "compaction": {
     "reserveTokens": 16384,
     "keepRecentTokens": 20000,

@@ -9,6 +9,8 @@ Before starting a multi-step task, check whether any part is self-contained (nee
 ## Showing images (Collie)
 I often follow sessions from my phone through Collie (ColliePWA), so I can't see the desktop screen or side panes. To show me a picture, save it to a local file and open it with the Read tool: Collie's Chat view draws images returned by tool results inside the tool card. Markdown image links in replies don't render there, and terminal renders in a Herdr pane are no use.
 
+Always assume I'm away on the phone, even when I say "show it here" or "in the terminal": show every image with the Read tool. Don't draw images with kitty graphics escapes or open them on the desktop unless I ask for that explicitly. For a tall page, Read a crop of the part that matters (e.g. the labelled photo) so it's legible on a phone.
+
 ## Personal instructions
 
 - Never add a "🤖 Generated with Claude Code" (or similar) line to pull request titles or descriptions.

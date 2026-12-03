@@ -27,6 +27,10 @@ default_shell = "{{ lookPath "zsh" | default "/usr/bin/zsh" }}"
 # Matches -c "#{pane_current_path}" on every split, window, and session
 new_cwd = "follow"
 
+# Pass kitty graphics protocol images (icat, Claude image previews) through to
+# the outer terminal instead of dropping them.
+kitty_graphics = true
+
 [ui]
 accent = "blue"
 
