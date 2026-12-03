@@ -36,6 +36,11 @@ codex = "latest"
 "pipx:laya" = { version = "latest", extras = "serve,mcp", uvx_args = "--python 3.12" }
 # GitHub CLI (aqua registry), shared across hosts instead of brew on macOS.
 gh = "latest"
+# rodeo: a terminal UI for herdr-core (`hc`), with the herdr TUI's keys and
+# look; it shares spaces, tabs and panes with the Herdr desktop app. hc and
+# the app themselves come from run_once_after_40-install-herdr-app.sh.
+# Releases ship macOS and Linux builds, so it is shared.
+"github:lukeed/rodeo" = "latest"
 {{- if eq .chezmoi.os "darwin" }}
 node = "latest"
 {{- else }}
@@ -53,10 +58,6 @@ uv = "latest"
 "http:muse" = { version = "latest", url = "https://api.meta.ai/muse-launcher.sh", bin = "muse", version_list_url = "https://api.meta.ai/muse-code/channels/muse-stable", version_json_path = ".version" }
 # cursor-agent: Cursor's CLI agent, from Cursor's own download page.
 cursor-agent = { version = "latest", bin_path = "bin", strip_components = "0", url = 'https://downloads.cursor.com/lab/{{ "{{" }} version {{ "}}" }}/{{ "{{" }} os(macos="darwin") {{ "}}" }}/{{ "{{" }} arch(arm64="arm64", x64="x64") {{ "}}" }}/agent-cli-package.tar.gz', version_date_expr = 'map(versions, { [#, replace(#[:10], ".", "-")] })', version_list_url = "https://cursor.com/install", version_regex = 'downloads\.cursor\.com/lab/([0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9a-f]+)/', postinstall = 'mkdir -p "$MISE_TOOL_INSTALL_PATH/bin" && ln -sfn ../dist-package/cursor-agent "$MISE_TOOL_INSTALL_PATH/bin/cursor-agent"' }
-# rodeo: a terminal UI for herdr-core (`hc`), with the herdr TUI's keys and
-# look; it shares spaces, tabs and panes with the Herdr desktop app. hc and
-# the app themselves come from run_once_after_40-install-herdr-app.sh.
-"github:lukeed/rodeo" = "latest"
 # goose: Block's local agent CLI (aqua registry).
 "aqua:aaif-goose/goose" = "1.59.2"
 "npm:playwright" = "latest"

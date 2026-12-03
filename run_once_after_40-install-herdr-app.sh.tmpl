@@ -1,4 +1,4 @@
-{{- if eq .chezmoi.os "linux" -}}
+{{- if or (eq .chezmoi.os "linux") (eq .chezmoi.os "darwin") -}}
 #!/bin/bash
 # Install the Herdr desktop app and herdr-core (`hc`), the runtime that the
 # app, rodeo (mise) and the herdr Mobile phone app all talk to. The old
@@ -16,7 +16,15 @@ releases="https://releases.herdr.dev"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 
 # The app installer also installs the core when there is none.
-if [ ! -x "$data/herdr-app/herdr-app" ]; then
+# Linux: ~/.local/share/herdr-app; macOS: Herdr.app in ~/Applications.
+if [ "$(uname -s)" = Darwin ]; then
+  app="$HOME/Applications/Herdr.app"
+  [ -d /Applications/Herdr.app ] && app=/Applications/Herdr.app
+else
+  app="$data/herdr-app/herdr-app"
+fi
+
+if [ ! -e "$app" ]; then
   curl -fsSL "$releases/app/install.sh" | sh
 elif [ ! -x "$HOME/.local/bin/herdr-core" ]; then
   curl -fsSL "$releases/core/install.sh" | sh
