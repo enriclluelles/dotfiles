@@ -2,8 +2,8 @@
 idiomatic_version_file_enable_tools = ["ruby"]
 # Laya ships several releases a day and the older ones lack its CLIs, so the
 # default 24h release-age cooldown would leave nothing installable.
-# herdr moves fast and we want new releases as soon as they ship.
-minimum_release_age_excludes = ["pipx:laya", "herdr"]
+# herdr and hc-tui move fast and we want new releases as soon as they ship.
+minimum_release_age_excludes = ["pipx:laya", "herdr", "github:followcat/hc-tui"]
 
 [settings.upgrade]
 auto_prune = false
@@ -41,6 +41,10 @@ gh = "latest"
 # the app themselves come from run_once_after_40-install-herdr-app.sh.
 # Releases ship macOS and Linux builds, so it is shared.
 "github:lukeed/rodeo" = "latest"
+# hc-tui: another terminal UI for herdr-core (sidebar with live agent status,
+# tabs, splits, herdr-style keys; local or over SSH). Unofficial; releases ship
+# macOS and Linux builds, so it is shared.
+"github:followcat/hc-tui" = "latest"
 {{- if eq .chezmoi.os "darwin" }}
 node = "latest"
 {{- else }}
