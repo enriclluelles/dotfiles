@@ -1,0 +1,50 @@
+#!/bin/zsh
+# New Git worktree behind a new workspace, for hc-tui's prefix+shift+g.
+#
+# hc-tui (0.1.27) parses keys.new_worktree but has no handler for it, so the
+# binding is a [[keys.command]] popup running this instead. It asks for a
+# branch, checks it out under ~/.herdr/worktrees/<repo>/<branch> (Herdr's
+# default place) from the focused terminal's repository, and starts a shell
+# there: hc-tui gives every checkout its own workspace row.
+#
+# Works on the focused terminal's machine: locally, or through hc exec --on.
+set -euo pipefail
+
+term=${HC_FOCUSED_TERMINAL:?run me from an hc-tui popup binding}
+machine=${HC_FOCUSED_MACHINE:-}
+addr=$term
+[[ -n $machine ]] && addr="$machine/$term"
+
+fail() { print -u2 -- "$1"; read -rs -k1 '?press a key to close'; exit 1 }
+
+# A line in the focused machine's shell.
+on() {
+  if [[ -n $machine ]]; then hc exec --on "$machine" "$1"; else zsh -c "$1"; fi
+}
+
+dir=$(hc get "$addr" --json | jq -r '.foreground.cwd // .cwd')
+common=$(on "git -C ${(q)dir} rev-parse --path-format=absolute --git-common-dir" 2>/dev/null) ||
+  fail "$dir is not in a Git repository"
+root=${common%/.git}
+repo=${root:t}
+
+print "New worktree of $repo ($root)"
+read -r 'branch?branch: '
+[[ -n $branch ]] || exit 0
+
+on "git -C ${(q)root} fetch --quiet origin" 2>/dev/null || true
+base=$(on "git -C ${(q)root} symbolic-ref --short refs/remotes/origin/HEAD" 2>/dev/null) || base=HEAD
+dest="\$HOME/.herdr/worktrees/$repo/$branch"
+
+if on "git -C ${(q)root} show-ref --verify --quiet refs/heads/${(q)branch}"; then
+  on "git -C ${(q)root} worktree add \"$dest\" ${(q)branch}" || fail "git worktree add failed"
+else
+  on "git -C ${(q)root} worktree add -b ${(q)branch} \"$dest\" ${(q)base}" || fail "git worktree add failed"
+fi
+
+wt=$(on "cd \"$dest\" && pwd")
+if [[ -n $machine ]]; then
+  hc run --bg --keep --no-parent --on "$machine" --cwd "$wt" >/dev/null
+else
+  hc run --bg --keep --no-parent --cwd "$wt" >/dev/null
+fi

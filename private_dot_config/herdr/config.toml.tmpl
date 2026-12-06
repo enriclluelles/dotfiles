@@ -75,8 +75,10 @@ split_vertical = "prefix+v"
 split_horizontal = "prefix+s"
 
 # Create a new Git worktree checkout behind a new workspace
-# hc-tui keeps ctrl+g for its keyboard lock, even after the prefix, so this is Herdr's own default
-new_worktree = "prefix+shift+g"
+# hc-tui keeps ctrl+g for its keyboard lock, even after the prefix, and (0.1.27)
+# parses new_worktree without acting on it, so prefix+shift+g runs herdr-new-worktree
+# instead (the [[keys.command]] below).
+new_worktree = ""
 
 # Delete the Git worktree checkout behind the focused workspace (opens Herdr's built-in confirmation dialog)
 remove_worktree = "prefix+ctrl+d"
@@ -93,3 +95,12 @@ type = "popup"
 command = "herdr-find"
 width = "85%"
 height = "80%"
+
+# New Git worktree behind a new workspace: asks for the branch, checks it out
+# under ~/.herdr/worktrees/<repo>/<branch> from the focused terminal's repo.
+[[keys.command]]
+key = "prefix+shift+g"
+type = "popup"
+command = "herdr-new-worktree"
+width = "60%"
+height = "30%"
