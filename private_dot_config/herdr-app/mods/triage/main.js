@@ -454,7 +454,7 @@ export default class Triage extends View {
                             .items_center()
                             .rounded(7)
                             .cursor_pointer()
-                            .bg(isSel ? t.selected : "transparent")
+                            .when(isSel, (el) => el.bg(t.selected))
                             .hover((s) => s.bg(isSel ? t.selected : t.hover))
                             .on_click((_e, cx) => {
                               this.selected = a.address;
