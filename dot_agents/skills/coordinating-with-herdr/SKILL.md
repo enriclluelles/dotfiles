@@ -1,6 +1,6 @@
 ---
 name: coordinating-with-herdr
-description: Use when acting as Enric's coordinator (One or any multi-PR effort): running a sweep, tracking PRs and Herdr agents, delegating work to agents in Herdr worktrees, waiting on CI/queues/rollouts, or bringing decisions to Enric. Requires HC_TERMINAL_ID.
+description: Use when acting as Enric's coordinator (One or any multi-PR effort): running a sweep, tracking PRs and Herdr agents, delegating work to agents in Herdr worktrees, waiting on CI/queues/rollouts, or bringing decisions to Enric. Requires Herdr (HC_TERMINAL_ID set).
 ---
 
 # Coordinating with Herdr
@@ -8,7 +8,7 @@ description: Use when acting as Enric's coordinator (One or any multi-PR effort)
 ## Overview
 The coordinator decides, delegates and reports. It never does long work or long waits itself. Enric gets short updates and structured decisions; agents in Herdr worktrees do the code.
 
-**REQUIRED SUB-SKILL:** herdr (CLI details).
+**REQUIRED SUB-SKILL:** herdr (hc for agents, rodeo-split.py for the layout Enric sees).
 
 **Harness.** This skill runs under Claude Code and pi. Where they differ the line says so: pi has no AskUserQuestion tool, so a decision is a numbered list in chat. Desktop commands are `open` on macOS and `xdg-open` on Linux.
 
@@ -16,7 +16,7 @@ The coordinator decides, delegates and reports. It never does long work or long 
 - **Never block.** No foreground poll of CI, checks, merge queues or rollouts. Hand "wait until X, then Y, report" to the owning agent, or `run_in_background`. Pick results up next sweep.
 - **Short replies.** A few bullets. Anything long → local HTML one-pager in `~/.config/coord/`, open it (`open` / `xdg-open`), two-line summary in chat. Never publish it.
 - **Decisions as questions.** AskUserQuestion (Claude Code) or a numbered list in chat (pi): ≤4, recommended option first, self-contained (name the PR and what it does). Never bury a choice in prose. Re-ask skipped questions later.
-- **Name PRs by what they do**, with links; never bare numbers.
+- **Name PRs by what they do**, with links; never bare numbers. **Name agents by space and tab** ("the video-production tab in google-oauth-verification"), never bare `t5p`-style addresses.
 - **Ask before** anything outward or irreversible: deletes, applies, merges, closing agents/worktrees. A direct instruction ("merge it when green") is the yes for that one action only.
 - **Messages:** never send on Enric's behalf. Draft in his voice (short, lowercase, casual) and copy it to the clipboard (`pbcopy` on macOS, `wl-copy` on Linux); say it's on the clipboard. Don't use Slack draft/send tools unless he asks.
 - **Verify before claiming.** "Live" means the running version contains the commit (check the pod version tag), not "merged".
@@ -24,20 +24,20 @@ The coordinator decides, delegates and reports. It never does long work or long 
 ## Delegating
 All delegated work (code, research, investigations, reviews) goes to Herdr agents (`hc` / `herdr-app`), never to in-session subagents (Agent tool), so Enric can see and steer them.
 ```bash
-# Option 1: herdr-spawn (creates ~/.herdr/worktrees/<repo>/<branch-slug> + opens space in herdr-app)
-herdr-spawn <repo-dir> <slug> "From one-coord on Enric's behalf, go ahead: read ~/.config/coord/brief-<slug>.md ... Report with hc send $HC_TERMINAL_ID when done or stuck." --no-focus
-
-# Option 2: manual git worktree + hc / herdr-app
-git -C <repo> worktree add -b feat/x ~/.herdr/worktrees/<repo-name>/feat-x origin/main
-git -C ~/.herdr/worktrees/<repo-name>/feat-x branch --unset-upstream
-hc run --bg --keep --name x --cwd ~/.herdr/worktrees/<repo-name>/feat-x claude --model <model-on-this-machine> --permission-mode bypassPermissions "From one-coord on Enric's behalf, go ahead: read ~/.config/coord/brief-x.md ... Report with hc send $HC_TERMINAL_ID when done or stuck."
+git -C <repo> worktree add -b feat/x ~/.herdr/worktrees/<repo>/x origin/main
+git -C ~/.herdr/worktrees/<repo>/x branch --unset-upstream          # worktrees track main
+hc run --bg --name x --cwd ~/.herdr/worktrees/<repo>/x claude --model <model-on-this-machine> --permission-mode bypassPermissions \
+  "From one-coord on Enric's behalf, go ahead: read ~/.config/coord/brief-x.md and do it. Report with hc send $HC_TERMINAL_ID."
+uv run --no-project python ~/.agents/skills/herdr/rodeo-split.py --beside <address> --name-tab x   # name its tab
 ```
+- The child opens as a new tab in your space. A brand-new worktree shows Claude's folder-trust dialog first (Enter = "No, exit"): tell Enric which tab and to press ↓ then Enter; never answer it yourself. If it exits untrusted, start it again.
+- From pi the same job is `subagent({ agent, machine: "local" })`, which opens the child as a visible pi in a Herdr tab; otherwise use `hc run --bg ... pi`.
 - The `--model` value is per machine; run `<agent> --help` rather than copying one from here. Use the Opus model for every agent, investigations included (Enric's preference); not Fable.
 - Brief in a file (`~/.config/coord/brief-*.md`): goal, facts, scope, what not to do, report format.
 - Every prompt says: push with `git push -u origin HEAD`, **never** to main/master; don't reply on PRs/Slack; report briefly with `hc send $HC_TERMINAL_ID "..."`.
 - Agents often treat prompts as pasted text: always start with "From one-coord on Enric's behalf, go ahead".
-- A handed-off wait ends with the agent's report; check `hc get <name>` each sweep. If it's `blocked` on a prompt, read with `hc read <name>` and ask Enric (or send `"go ahead"` if pre-authorized); if it died, restart it with the same brief.
-- Read reports with `hc read <name>`; a finished agent with merged PR and clean worktree is a cleanup candidate.
+- A handed-off wait ends with the agent's report (`<hc from=...>`); check `hc get <address>` / `hc ls` each sweep. If it's `blocked` on a permission or trust prompt, tell Enric which tab (approving is his); if it's waiting for a go, `hc send` "go ahead"; if it died, restart it with the same brief.
+- Read reports with `hc read <address> --lines 200`; a finished agent with merged PR and clean worktree is a cleanup candidate (`hc kill`, `hc rm`, `git worktree remove`, after asking).
 
 ## Sweep
 1. `coord sweep` (PRs, agents), Slack mentions/DMs, the monitoring channel (#factorial-agent-monitoring) since the last sweep, Jira, calendar (next 3h, unanswered work invites; skip company socials).

@@ -97,8 +97,25 @@ def main():
     ap.add_argument("--name")
     ap.add_argument("--cwd")
     ap.add_argument("--move")
+    ap.add_argument("--name-tab", help="only rename the tab that holds --beside to this name")
     ap.add_argument("cmd", nargs=argparse.REMAINDER)
     a = ap.parse_args()
+    if a.name_tab is not None:
+        hc = Hc()
+        for _ in range(5):
+            got = hc.call("doc.get", name=DOC)
+            layout, version = got["value"], got["version"]
+            tabs = [t for sp in layout["spaces"] for t in sp["tabs"] if find(t["root"], a.beside)]
+            if not tabs:
+                sys.exit(f"{a.beside} is not in any rodeo tab")
+            tabs[0]["name"] = a.name_tab
+            try:
+                hc.call("doc.set", name=DOC, value=layout, version=version)
+                return
+            except RuntimeError as e:
+                if "conflict" not in str(e):
+                    raise
+        sys.exit("doc kept changing; gave up")
     if not a.beside:
         sys.exit("no --beside and no HC_TERMINAL_ID")
     if a.move:
