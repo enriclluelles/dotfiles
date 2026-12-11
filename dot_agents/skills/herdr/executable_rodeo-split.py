@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Open a terminal as a split next to another one in rodeo (the Herdr TUI on hc).
+
+rodeo keeps its layout in the hc document "herdr-app": spaces > tabs > a tree of
+"row" (side by side) and "column" (stacked) nodes whose leaves are blocks
+{"type": "block", "content": {"terminal": "t5p"}, "size": {"weight": 0.5}}.
+rodeo redraws when the document changes, so placing a pane = editing that tree.
+
+Usage:
+  rodeo-split.py [--beside T] [--dir right|down] [--name N] [--cwd DIR] -- CMD [ARGS...]
+  rodeo-split.py --move T2 [--beside T] [--dir right|down]   # move an existing terminal
+
+--beside defaults to $HC_TERMINAL_ID (the caller's own pane).
+Prints the new terminal's address.
+"""
+import argparse, json, os, subprocess, sys, time, uuid
+
+DOC = "herdr-app"
+
+
+class Hc:
+    def __init__(self):
+        self.p = subprocess.Popen(["hc", "connect", "--json"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.n = 0
+
+    def call(self, method, **params):
+        self.n += 1
+        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.n, "method": method, "params": params}) + "\n")
+        self.p.stdin.flush()
+        while True:
+            msg = json.loads(self.p.stdout.readline())
+            if msg.get("id") == self.n:
+                if "error" in msg:
+                    raise RuntimeError(f"{method}: {msg['error']}")
+                return msg["result"]
+
+
+def find(node, term, parent=None):
+    """Return (parent, index) of the block showing terminal `term`."""
+    for i, c in enumerate(node.get("children", [])):
+        if c["type"] == "block" and c.get("content", {}).get("terminal") == term:
+            return node, i
+        if c["type"] != "block":
+            r = find(c, term, c)
+            if r:
+                return r
+    return None
+
+
+def new_block(term):
+    return {"type": "block", "id": "p" + uuid.uuid4().hex, "content": {"terminal": term}}
+
+
+def place(layout, beside, term, direction):
+    kind = "row" if direction == "right" else "column"
+    # Drop any tab or pane that already shows `term` (rodeo adds a tab for new children).
+    for sp in layout["spaces"]:
+        keep = []
+        for tab in sp["tabs"]:
+            hit = find(tab["root"], term)
+            if hit:
+                parent, i = hit
+                parent["children"].pop(i)
+            if tab["root"].get("children"):
+                keep.append(tab)
+        sp["tabs"] = keep
+    for sp in layout["spaces"]:
+        for tab in sp["tabs"]:
+            hit = find(tab["root"], beside)
+            if not hit:
+                continue
+            parent, i = hit
+            target = parent["children"][i]
+            if parent["type"] == kind:
+                w = (target.get("size") or {}).get("weight", 1.0) / 2
+                target["size"] = {"weight": w}
+                b = new_block(term)
+                b["size"] = {"weight": w}
+                parent["children"].insert(i + 1, b)
+            else:
+                size = target.pop("size", None)
+                a, b = target, new_block(term)
+                a["size"] = {"weight": 0.5}
+                b["size"] = {"weight": 0.5}
+                wrap = {"type": kind, "id": "n" + uuid.uuid4().hex, "children": [a, b]}
+                if size:
+                    wrap["size"] = size
+                parent["children"][i] = wrap
+            return True
+    return False
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--beside", default=os.environ.get("HC_TERMINAL_ID"))
+    ap.add_argument("--dir", choices=["right", "down"], default="right")
+    ap.add_argument("--name")
+    ap.add_argument("--cwd")
+    ap.add_argument("--move")
+    ap.add_argument("cmd", nargs=argparse.REMAINDER)
+    a = ap.parse_args()
+    if not a.beside:
+        sys.exit("no --beside and no HC_TERMINAL_ID")
+    if a.move:
+        term = a.move
+    else:
+        cmd = a.cmd[1:] if a.cmd[:1] == ["--"] else a.cmd
+        if not cmd:
+            cmd = [os.environ.get("SHELL", "zsh"), "-l"]
+        run = ["hc", "run", "--bg", "--json"]
+        if a.name:
+            run += ["--name", a.name]
+        if a.cwd:
+            run += ["--cwd", os.path.expanduser(a.cwd)]
+        out = subprocess.run(run + cmd, capture_output=True, text=True, check=True).stdout
+        term = json.loads(out.strip().splitlines()[-1])["address"]
+    hc = Hc()
+    # Wait briefly for rodeo to add its own tab for the new terminal, so we replace it rather than race it.
+    deadline = time.time() + 3
+    while True:
+        got = hc.call("doc.get", name=DOC)
+        layout, version = got["value"], got["version"]
+        seen = any(find(t["root"], term) for sp in layout["spaces"] for t in sp["tabs"])
+        if seen or a.move or time.time() > deadline:
+            break
+        time.sleep(0.3)
+    for _ in range(5):
+        if not place(layout, a.beside, term, a.dir):
+            sys.exit(f"{a.beside} is not in any rodeo tab")
+        try:
+            hc.call("doc.set", name=DOC, value=layout, version=version)
+            print(term)
+            return
+        except RuntimeError as e:
+            if "conflict" not in str(e):
+                raise
+            got = hc.call("doc.get", name=DOC)
+            layout, version = got["value"], got["version"]
+    sys.exit("doc kept changing; gave up")
+
+
+if __name__ == "__main__":
+    main()
