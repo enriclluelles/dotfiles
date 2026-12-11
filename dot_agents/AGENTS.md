@@ -34,3 +34,4 @@ No other headings, no filler, no attribution lines. This format overrides a repo
 - Keep replies short by default: a few lines or bullets. No long paragraphs unless asked.
 - If an answer needs to be long (a report, plan, comparison or explainer), write a local one-page HTML file and open it, with a two-line summary in chat. Local only, never published.
 - Distill every choice the user has to make into a structured question (AskUserQuestion, or the harness equivalent): at most 4, recommended option first, each self-contained. Do not bury decisions in prose.
+- Refer to agents and terminals by their workspace or tab name (e.g. "the CASA lead in google-oauth-verification"), never by bare hc addresses like t5p; addresses mean nothing to me.
