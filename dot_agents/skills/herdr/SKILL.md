@@ -76,3 +76,19 @@ Skip only when they say "in the background" / "keep me here".
 ### Updating this skill
 After a Herdr update: `hc --skill > hc-manual.md`, `herdr-app --skill > herdr-app-manual.md`,
 keep this SKILL.md and its local notes, then `chezmoi re-add ~/.agents/skills/herdr`.
+
+### rodeo is the window (not herdr-app)
+Enric uses **rodeo** (`~/.local/share/mise/installs/github-lukeed-rodeo/latest/rodeo`), a terminal UI for
+herdr-core running inside Ghostty. `herdr-app` is usually NOT running (its socket refuses), so `herdr-app do ...`
+fails: don't use it unless `herdr-app status` answers.
+
+rodeo's layout lives in the hc document **`herdr-app`** (`doc.get` / `doc.set` over `hc connect`, versioned,
+conflict on stale version). Shape: `spaces[] > tabs[] > root`, a tree of `row` (side by side) and `column`
+(stacked) nodes; leaves are `{"type":"block","content":{"terminal":"t5p"},"size":{"weight":0.5}}`. rodeo redraws
+on every change. A new `hc run --bg` child gets its own tab in the parent's space automatically.
+
+- Split next to a pane (default: your own, to the right) and run something there:
+  `uv run --no-project python ~/.agents/skills/herdr/rodeo-split.py [--beside t5p] [--dir right|down] [--name N] [--cwd DIR] -- CMD...`
+- Move an existing terminal into a split: `rodeo-split.py --move t61 --beside t5p --dir down`
+- Close a pane: `hc kill <t>; hc rm <t>` (rodeo drops its block).
+- Read the layout: `printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"doc.get","params":{"name":"herdr-app"}}' | hc connect`
