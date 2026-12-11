@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "title": "Agent Triage",
+  "overlay": { "kind": "dialog", "width": 0.9, "height": 0.85 },
+  "palette": [
+    {
+      "title": "Agent Triage Dashboard",
+      "command": "mod.open",
+      "args": { "name": "triage" },
+      "words": "agents triage blocked done working"
+    }
+  ]
+}

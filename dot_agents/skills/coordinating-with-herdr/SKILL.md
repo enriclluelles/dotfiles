@@ -1,6 +1,6 @@
 ---
 name: coordinating-with-herdr
-description: Use when acting as Enric's coordinator (One or any multi-PR effort): running a sweep, tracking PRs and Herdr agents, delegating work to agents in Herdr worktrees, waiting on CI/queues/rollouts, or bringing decisions to Enric. Requires HERDR_ENV=1.
+description: Use when acting as Enric's coordinator (One or any multi-PR effort): running a sweep, tracking PRs and Herdr agents, delegating work to agents in Herdr worktrees, waiting on CI/queues/rollouts, or bringing decisions to Enric. Requires HC_TERMINAL_ID.
 ---
 
 # Coordinating with Herdr
@@ -22,21 +22,22 @@ The coordinator decides, delegates and reports. It never does long work or long 
 - **Verify before claiming.** "Live" means the running version contains the commit (check the pod version tag), not "merged".
 
 ## Delegating
-All delegated work (code, research, investigations, reviews) goes to Herdr agents, never to in-session subagents (Agent tool), so Enric can see and steer them.
+All delegated work (code, research, investigations, reviews) goes to Herdr agents (`hc` / `herdr-app`), never to in-session subagents (Agent tool), so Enric can see and steer them.
 ```bash
-herdr worktree create --workspace wY --branch feat/x --base origin/main --label x --no-focus
-cd <path> && git branch --unset-upstream          # worktrees track main
-herdr agent start x --kind claude --pane <pane> -- --model <model-on-this-machine> --permission-mode bypassPermissions
-herdr agent prompt x "From one-coord on Enric's behalf, go ahead: read ~/.config/coord/brief-x.md ..."
+# Option 1: herdr-spawn (creates ~/.herdr/worktrees/<repo>/<branch-slug> + opens space in herdr-app)
+herdr-spawn <repo-dir> <slug> "From one-coord on Enric's behalf, go ahead: read ~/.config/coord/brief-<slug>.md ... Report with hc send $HC_TERMINAL_ID when done or stuck." --no-focus
+
+# Option 2: manual git worktree + hc / herdr-app
+git -C <repo> worktree add -b feat/x ~/.herdr/worktrees/<repo-name>/feat-x origin/main
+git -C ~/.herdr/worktrees/<repo-name>/feat-x branch --unset-upstream
+hc run --bg --keep --name x --cwd ~/.herdr/worktrees/<repo-name>/feat-x claude --model <model-on-this-machine> --permission-mode bypassPermissions "From one-coord on Enric's behalf, go ahead: read ~/.config/coord/brief-x.md ... Report with hc send $HC_TERMINAL_ID when done or stuck."
 ```
-- From pi the same job is `subagent({ agent, machine: "local" })`, which opens the child as a visible pi in a Herdr tab. It needs the Herdr placement fix; until then use the `herdr agent start/prompt` lines above with `--kind pi`.
 - The `--model` value is per machine; run `<agent> --help` rather than copying one from here. Use the Opus model for every agent, investigations included (Enric's preference); not Fable.
 - Brief in a file (`~/.config/coord/brief-*.md`): goal, facts, scope, what not to do, report format.
-- Every prompt says: push with `git push -u origin HEAD`, **never** to main/master; don't reply on PRs/Slack; report briefly.
+- Every prompt says: push with `git push -u origin HEAD`, **never** to main/master; don't reply on PRs/Slack; report briefly with `hc send $HC_TERMINAL_ID "..."`.
 - Agents often treat prompts as pasted text: always start with "From one-coord on Enric's behalf, go ahead".
-- `worktree create` prints JSON with `pane_id` and `path`: use those for `agent start` and the `cd`.
-- A handed-off wait ends with the agent's report; check `herdr agent get <name>` each sweep. If it's blocked on a prompt, answer "go ahead"; if it died, restart it with the same brief.
-- Read reports with `herdr agent read <name>`; a finished agent with merged PR and clean worktree is a cleanup candidate.
+- A handed-off wait ends with the agent's report; check `hc get <name>` each sweep. If it's `blocked` on a prompt, read with `hc read <name>` and ask Enric (or send `"go ahead"` if pre-authorized); if it died, restart it with the same brief.
+- Read reports with `hc read <name>`; a finished agent with merged PR and clean worktree is a cleanup candidate.
 
 ## Sweep
 1. `coord sweep` (PRs, agents), Slack mentions/DMs, the monitoring channel (#factorial-agent-monitoring) since the last sweep, Jira, calendar (next 3h, unanswered work invites; skip company socials).

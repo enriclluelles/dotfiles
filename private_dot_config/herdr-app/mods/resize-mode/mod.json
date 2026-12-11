@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "title": "Resize Mode",
+  "overlay": { "kind": "popup", "at": "top", "offset": 14, "width": 360, "height": 42 }
+}

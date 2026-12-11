@@ -1,44 +1,77 @@
 #!/usr/bin/env bash
-# herdr-spawn: create a git worktree workspace in herdr, start a Claude agent
-# in it, and optionally send it a first prompt.
+# herdr-spawn: create a git worktree checkout and start an agent in herdr-app (or hc).
 #
-#   herdr-spawn <repo-dir> <slug> ["<prompt>"]
+#   herdr-spawn <repo-dir> <slug> ["<prompt>"] [--no-focus] [--agent claude|pi]
 #
-# <slug> becomes the agent name, the workspace label and the branch
-# ($HERDR_SPAWN_BRANCH_PREFIX<slug>, default "enric/<slug>"). Name agents by
-# outcome (checkout-timeout, not agent-2).
-#
-# Worktrees are fresh checkouts: they need their own dependency install and may
-# collide with other checkouts on ports or databases.
+# Worktrees land in ${HERDR_WORKTREES_DIR:-$HOME/.herdr/worktrees}/<repo>/<branch-slug>,
+# matching herdr-app's built-in worktree mod.
 set -euo pipefail
 
-usage() { echo "usage: herdr-spawn <repo-dir> <slug> [\"<prompt>\"]" >&2; exit 2; }
+usage() {
+  echo "usage: herdr-spawn <repo-dir> <slug> [\"<prompt>\"] [--no-focus] [--agent claude|pi]" >&2
+  exit 2
+}
 
-[ $# -ge 2 ] && [ $# -le 3 ] || usage
-repo="$1"
-slug="$2"
-prompt="${3:-}"
-branch="${HERDR_SPAWN_BRANCH_PREFIX-enric/}$slug"
+[ $# -ge 2 ] || usage
+repo="$1"; shift
+slug="$1"; shift
+prompt=""
+focus="true"
+agent="${HERDR_SPAWN_AGENT:-claude}"
 
-command -v herdr >/dev/null || { echo "herdr-spawn: herdr not found" >&2; exit 1; }
-command -v jq >/dev/null || { echo "herdr-spawn: jq not found" >&2; exit 1; }
-[ -d "$repo" ] || { echo "herdr-spawn: no such directory: $repo" >&2; exit 1; }
-# herdr agent names must match this and be unique among live agents
-[[ "$slug" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || {
-  echo "herdr-spawn: slug must match [a-z][a-z0-9_-]{0,31}: $slug" >&2; exit 1; }
-
-created="$(herdr worktree create --cwd "$repo" --branch "$branch" --label "$slug" --no-focus)"
-pane="$(jq -r '.result.root_pane.pane_id // empty' <<<"$created")"
-[ -n "$pane" ] || { echo "herdr-spawn: could not read pane id from:" >&2; echo "$created" >&2; exit 1; }
-
-herdr agent start "$slug" --kind claude --pane "$pane" --timeout 60000 >/dev/null
-
-if [ -n "$prompt" ]; then
-  # agent start can report ready before Claude accepts input; resend once.
-  if ! herdr agent prompt "$slug" "$prompt" >/dev/null; then
-    sleep 2
-    herdr agent prompt "$slug" "$prompt" >/dev/null
-  fi
+if [ $# -gt 0 ] && [[ "${1:-}" != --* ]]; then
+  prompt="$1"; shift
 fi
 
-echo "herdr-spawn: agent '$slug' on branch '$branch' in pane $pane"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-focus) focus="false"; shift ;;
+    --agent) agent="${2:?missing agent}"; shift 2 ;;
+    *) usage ;;
+  esac
+done
+
+command -v git >/dev/null || { echo "herdr-spawn: git not found" >&2; exit 1; }
+command -v hc >/dev/null || { echo "herdr-spawn: hc not found" >&2; exit 1; }
+command -v jq >/dev/null || { echo "herdr-spawn: jq not found" >&2; exit 1; }
+[ -d "$repo" ] || { echo "herdr-spawn: no such directory: $repo" >&2; exit 1; }
+[[ "$slug" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || {
+  echo "herdr-spawn: slug must match [a-z][a-z0-9_-]{0,31}: $slug" >&2
+  exit 1
+}
+
+repo_root="$(git -C "$repo" rev-parse --show-toplevel)"
+repo_name="$(basename "$repo_root")"
+branch="${HERDR_SPAWN_BRANCH_PREFIX-enric/}$slug"
+branch_slug="${branch//\//-}"
+wt_root="${HERDR_WORKTREES_DIR:-$HOME/.herdr/worktrees}"
+wt_dir="$wt_root/$repo_name/$branch_slug"
+
+mkdir -p "$(dirname "$wt_dir")"
+if [ ! -d "$wt_dir" ]; then
+  if git -C "$repo_root" show-ref --verify --quiet "refs/heads/$branch"; then
+    git -C "$repo_root" worktree add "$wt_dir" "$branch"
+  else
+    git -C "$repo_root" worktree add -b "$branch" "$wt_dir"
+  fi
+  git -C "$wt_dir" branch --unset-upstream >/dev/null 2>&1 || true
+fi
+
+if command -v herdr-app >/dev/null && herdr-app status >/dev/null 2>&1; then
+  payload="$(jq -cn \
+    --arg name "$slug" \
+    --arg folder "$wt_dir" \
+    --arg agent "$agent" \
+    --arg task "$prompt" \
+    --argjson focus "$focus" \
+    '{name: $name, folder: $folder, argv: [$agent], focus: $focus} + (if $task != "" then {task: $task} else {} end)')"
+  res="$(herdr-app do space.new "$payload")"
+  echo "herdr-spawn: $slug ($branch) -> $res"
+else
+  args=(run --bg --keep --name "$slug" --cwd "$wt_dir" "$agent")
+  if [ -n "$prompt" ]; then
+    args+=("$prompt")
+  fi
+  out="$(hc "${args[@]}")"
+  echo "herdr-spawn (headless): $slug ($branch) -> $out"
+fi

@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "title": "Copy Mode",
+  "overlay": { "kind": "popup", "at": "top", "offset": 14, "width": 480, "height": 42 }
+}
