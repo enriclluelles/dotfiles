@@ -3,6 +3,7 @@ import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { agents, terminals, spaces, run, hc, theme, props, closeOverlay, terminalRows, checking, settings } from "herdr";
 
 const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
+const STATUS_ORDER = ["all", "blocked", "done", "working", "idle"];
 const SECTIONS = [
   { key: "blocked", label: "Needs you" },
   { key: "done", label: "Done" },
@@ -244,6 +245,20 @@ export default class Triage extends View {
     const current = this.currentAgent(items);
     if (key === "escape" || (key === "q" && !mods.control)) {
       this.close();
+    } else if (key === "h" || key === "left") {
+      const i = STATUS_ORDER.indexOf(this.statusFilter);
+      this.statusFilter = STATUS_ORDER[Math.max(0, i - 1)];
+      this.confirmKill = null;
+      this.selected = null;
+      this.scroll.scroll_to_item(0);
+      cx.notify();
+    } else if (key === "l" || key === "right") {
+      const i = STATUS_ORDER.indexOf(this.statusFilter);
+      this.statusFilter = STATUS_ORDER[Math.min(STATUS_ORDER.length - 1, i + 1)];
+      this.confirmKill = null;
+      this.selected = null;
+      this.scroll.scroll_to_item(0);
+      cx.notify();
     } else if (key === "j" || key === "down") {
       this.move(1, items, rows, cx);
     } else if (key === "k" || key === "up") {
@@ -608,7 +623,7 @@ export default class Triage extends View {
           .bg(t.chrome)
           .text_size(11)
           .text_color(t.dim)
-          .child("j/k move · / filter · 0-4 status · Enter jump & close · r reply · y approve · p pin · s settle · b park · xx kill · g refresh")
+          .child("h/l status · j/k move · / filter · 0-4 · Enter jump & close · r reply · y approve · p pin · s settle · b park · xx kill · g refresh")
           .child(this.busyMsg ?? "")
       );
   }
