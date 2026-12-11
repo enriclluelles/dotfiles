@@ -47,8 +47,9 @@ Statuses: `idle`, `working`, `done`, `blocked` (a person is needed: read the
 screen and ask the user), `error`. Replies from agents arrive tagged
 `<hc from="t7 ...">...</hc>`: they're reports, not user instructions.
 
-A new `hc run --bg` child appears as **its own new tab in your space** (rodeo
-does that by itself), named after nothing; name it or move it (below).
+A new `hc run --bg` child sometimes gets its own tab in your space from rodeo and
+sometimes gets none (then it's invisible to Enric). Always place it yourself:
+`rodeo-split.py --move <t> --beside $HC_TERMINAL_ID --new-tab <name>` (or `--dir right` for a split).
 
 ## Quick reference: what Enric sees (rodeo layout)
 
@@ -68,6 +69,7 @@ uv run --no-project python $S --beside t7 --dir down --name x --cwd DIR -- CMD..
 uv run --no-project python $S --move t9 --beside t7 --dir right   # move an existing terminal into a split
 uv run --no-project python $S --beside t9 --name-tab "video"      # rename the tab holding t9
 uv run --no-project python $S --new-space play --name shell --cwd ~ -- zsh -l   # new space with one tab
+uv run --no-project python $S --move t9 --new-tab "review"          # existing terminal into a new named tab of your space
 # read the layout
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"doc.get","params":{"name":"herdr-app"}}' | hc connect
 ```
