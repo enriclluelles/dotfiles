@@ -67,6 +67,7 @@ uv run --no-project python $S -- CMD...                      # new terminal, spl
 uv run --no-project python $S --beside t7 --dir down --name x --cwd DIR -- CMD...
 uv run --no-project python $S --move t9 --beside t7 --dir right   # move an existing terminal into a split
 uv run --no-project python $S --beside t9 --name-tab "video"      # rename the tab holding t9
+uv run --no-project python $S --new-space play --name shell --cwd ~ -- zsh -l   # new space with one tab
 # read the layout
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"doc.get","params":{"name":"herdr-app"}}' | hc connect
 ```

@@ -98,6 +98,8 @@ def main():
     ap.add_argument("--cwd")
     ap.add_argument("--move")
     ap.add_argument("--name-tab", help="only rename the tab that holds --beside to this name")
+    ap.add_argument("--new-space", metavar="NAME", help="put the new (or --move) terminal in a new space of its own")
+    ap.add_argument("--folder", help="the new space's folder (default: --cwd or home)")
     ap.add_argument("cmd", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     if a.name_tab is not None:
@@ -141,6 +143,36 @@ def main():
         if seen or a.move or time.time() > deadline:
             break
         time.sleep(0.3)
+    if a.new_space is not None:
+        for _ in range(5):
+            # Take the terminal out of wherever rodeo put it, then give it a space and tab of its own.
+            for sp in layout["spaces"]:
+                keep = []
+                for tab in sp["tabs"]:
+                    hit = find(tab["root"], term)
+                    if hit:
+                        hit[0]["children"].pop(hit[1])
+                    if tab["root"].get("children"):
+                        keep.append(tab)
+                sp["tabs"] = keep
+            tab_id = "tb" + uuid.uuid4().hex
+            blk = new_block(term)
+            blk["size"] = {"weight": 1.0}
+            folder = os.path.expanduser(a.folder or a.cwd or "~")
+            layout["spaces"].append({
+                "id": "sp" + uuid.uuid4().hex, "name": a.new_space, "folder": folder,
+                "tabs": [{"id": tab_id, "name": a.name or "", "root": {"type": "row", "id": tab_id, "children": [blk]}}],
+            })
+            try:
+                hc.call("doc.set", name=DOC, value=layout, version=version)
+                print(term)
+                return
+            except RuntimeError as e:
+                if "conflict" not in str(e):
+                    raise
+                got = hc.call("doc.get", name=DOC)
+                layout, version = got["value"], got["version"]
+        sys.exit("doc kept changing; gave up")
     for _ in range(5):
         if not place(layout, a.beside, term, a.dir):
             sys.exit(f"{a.beside} is not in any rodeo tab")
