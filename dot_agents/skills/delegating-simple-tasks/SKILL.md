@@ -59,12 +59,14 @@ Always state the timebox in the brief ("HARD TIMEBOX: N minutes, then stop and r
 - Exact file path, exact current value, exact target value.
 - The file's own directory as the frame for relative paths.
 - What is **out of scope**, naming the regions another agent owns.
-- "Do not commit." and "Reply with the values you changed."
+- "Do not commit. Do not start other agents."
+- How to report: "When done or stuck, report the values you changed with `hc send <your address> \"...\"`", with your real `$HC_TERMINAL_ID` written in. Long answers go in a file; send the path.
 
 ## Quick Reference: Failure Modes
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `hc get <address>` shows `first_message: {sent: false, reason}` | The agent wasn't ready in time (a startup dialog), so the brief was never sent | `hc read <address>` first (it may have arrived), clear the dialog, then `hc send <address> "<brief>"` |
 | Status `idle` with an empty input box, task never ran | A startup dialog (MCP servers) ate the first prompt | `hc read <address>`, dismiss with `hc keys <address> esc`, `hc send <address> "<brief>"`. Prevent it: `--strict-mcp-config` for Claude, or dismiss any `.mcp.json` above the cwd |
 | Status `blocked`, screen shows "Is this a project you created or one you trust?" | The cwd is a directory Claude has never opened, such as the scratchpad | Don't answer it yourself. Restart with `--cwd "$PWD"` and pass scratch paths in the brief, or ask Enric to press ↓ then Enter in that tab |
 | Status `blocked` on a permission prompt | Started without `bypassPermissions`; reads outside cwd and every Bash call prompt | `hc read <address>` and tell Enric which tab needs him (approving prompts is his). Next time start with bypass |
