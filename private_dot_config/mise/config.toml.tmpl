@@ -44,9 +44,7 @@ gh = "latest"
 # hc-tui: another terminal UI for herdr-core (sidebar with live agent status,
 # tabs, splits, herdr-style keys; local or over SSH). Unofficial; releases ship
 # macOS and Linux builds, so it is shared.
-# Temporarily disabled in mise while running local feat/worktree-grouping build
-# in ~/.local/bin/hc-tui (https://github.com/followcat/hc-tui/pull/133).
-# "github:followcat/hc-tui" = "latest"
+"github:followcat/hc-tui" = "latest"
 {{- if eq .chezmoi.os "darwin" }}
 node = "latest"
 {{- else }}
