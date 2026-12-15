@@ -59,6 +59,10 @@ tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
 window_title = "{hostname}: {workspace}"
 agent_panel_sort = "spaces"
 
+[ui.sound]
+# Stop hc-tui from ringing outer terminal bell (\x07) on agent attention so Ghostty/Hyprland don't steal focus.
+enabled = false
+
 [keys]
 # tmux cycled sessions with prefix+( / prefix+); herdr mirrors its tab cycling
 # (prefix+n / prefix+p) one modifier up, since prefix+shift+n is new_workspace.
