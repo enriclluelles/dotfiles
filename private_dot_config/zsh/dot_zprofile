@@ -1,1 +1,5 @@
+# /etc/zprofile runs path_helper in login shells, which moves /etc/paths and
+# /etc/paths.d (incl. /opt/homebrew/bin) ahead of everything ~/.zshenv set, so
+# brew's node/pnpm would shadow mise's shims. Re-apply ~/.zshenv's PATH order.
+source "$HOME/.zshenv"
 source $ZDOTDIR/aliases
