@@ -28,6 +28,8 @@
 -- o.bind("SUPER + H", nil, "voxtype record toggle")
 -- o.bind("SUPER + PERIOD", nil, "omarchy-shell shell toggle omarchy.emojis")
 
--- Play/Pause media with SUPER + F5
-o.bind("SUPER + F5", "Play/Pause", "omarchy-shell media playPause", { locked = true })
+-- Media controls with SUPER + F5/F6/F7
+o.bind("SUPER + F5", "Previous track", "omarchy-shell media previous", { locked = true })
+o.bind("SUPER + F6", "Play/Pause", "omarchy-shell media playPause", { locked = true })
+o.bind("SUPER + F7", "Next track", "omarchy-shell media next", { locked = true })
 
