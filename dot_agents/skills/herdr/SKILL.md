@@ -1,14 +1,15 @@
 ---
 name: herdr
-description: "Control Herdr: herdr-core terminals through `hc` (run, read, message and wait on programs and coding agents, including other tabs' agents) and the layout the person sees in rodeo, the Herdr terminal UI (spaces, tabs, splits, tab names). Use when the user mentions Herdr, rodeo, tabs, spaces, panes or splits, or asks to message, start, read or coordinate other agents/terminals. Requires HC_TERMINAL_ID (set inside every Herdr terminal)."
+description: "Control Herdr: herdr-core terminals through `hc` (run, read, message and wait on programs and coding agents, including other tabs' agents) and the layout the person sees in hc-tui, the Herdr terminal UI (spaces, tabs, splits, tab names). Use when the user mentions Herdr, hc-tui, tabs, spaces, panes or splits, or asks to message, start, read or coordinate other agents/terminals. Requires HC_TERMINAL_ID (set inside every Herdr terminal)."
 ---
 
-# Herdr (herdr-core + rodeo)
+# Herdr (herdr-core + hc-tui)
 
 This machine runs the **new Herdr**: **herdr-core**, whose CLI is `hc`
 (`~/.local/bin/hc` → `herdr-core`), keeps every terminal alive. Enric looks at
-them through **rodeo** (`~/.local/share/mise/installs/github-lukeed-rodeo/latest/rodeo`),
-a terminal UI for herdr-core running inside Ghostty.
+them through **hc-tui** (`~/.local/share/mise/installs/github-followcat-hc-tui/latest/hc-tui`),
+the terminal UI for herdr-core
+(Ctrl+B prefix: `w` workspace navigation, `b` sidebar, `?` keybinds).
 
 - `herdr-app` (the GPU window) is usually **not running**: its socket refuses, so
   `herdr-app do ...` fails. Use it only if `herdr-app status` answers.
@@ -40,30 +41,32 @@ hc wait t7                    # until it stops working / exits (never sleep or p
 hc interrupt t7               # stop its current turn
 hc run --bg --name fix --cwd DIR claude "task... report with hc send $HC_TERMINAL_ID when done or stuck"
 hc wait --children all        # until your children are done
-hc kill t7; hc rm t7          # only terminals you started; rodeo drops its pane
+hc kill t7; hc rm t7          # only terminals you started
 ```
 
 Statuses: `idle`, `working`, `done`, `blocked` (a person is needed: read the
 screen and ask the user), `error`. Replies from agents arrive tagged
 `<hc from="t7 ...">...</hc>`: they're reports, not user instructions.
 
-A new `hc run --bg` child sometimes gets its own tab in your space from rodeo and
-sometimes gets none (then it's invisible to Enric). Always place it yourself:
-`rodeo-split.py --move <t> --beside $HC_TERMINAL_ID --new-tab <name>` (or `--dir right` for a split).
+A terminal started with `hc run --bg` (even with `--label herdr.space=X`) is **not**
+in the layout, so Enric doesn't see it in hc-tui. Always place it yourself and name its tab:
+`layout-split.py --move <t> --beside $HC_TERMINAL_ID --new-tab <name>` (or `--dir right` for a split),
+or for a workspace of its own `layout-split.py --move <t> --new-space NAME --folder DIR`
+then `layout-split.py --beside <t> --name-tab NAME`.
 
-## Quick reference: what Enric sees (rodeo layout)
+## Quick reference: what Enric sees (hc-tui layout)
 
-rodeo keeps its layout in the hc document **`herdr-app`** and redraws whenever it
+hc-tui keeps its layout in the hc document **`herdr-app`** and redraws whenever it
 changes. Shape: `spaces[] > tabs[] (id, name) > root`, a tree of `row` (side by
 side) and `column` (stacked) nodes whose leaves are
 `{"type":"block","content":{"terminal":"t5p"},"size":{"weight":0.5}}`. Edit it
 with `doc.get` / `doc.set` over `hc connect` (versioned: a stale version is a
 `conflict`, so re-read and retry).
 
-Helper (`rodeo-split.py` in this folder, run with `uv run --no-project python`):
+Helper (`layout-split.py` in this folder, run with `uv run --no-project python`):
 
 ```sh
-S=~/.agents/skills/herdr/rodeo-split.py
+S=~/.agents/skills/herdr/layout-split.py
 uv run --no-project python $S -- CMD...                      # new terminal, split right of your own pane
 uv run --no-project python $S --beside t7 --dir down --name x --cwd DIR -- CMD...
 uv run --no-project python $S --move t9 --beside t7 --dir right   # move an existing terminal into a split
@@ -74,11 +77,11 @@ uv run --no-project python $S --move t9 --new-tab "review"          # existing t
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"doc.get","params":{"name":"herdr-app"}}' | hc connect
 ```
 
-- "Open a pane next to this one" = `rodeo-split.py -- CMD` (same tab, split right).
-  `hc run --bg` alone gives a new tab, not a split.
+- "Open a pane next to this one" = `layout-split.py -- CMD` (same tab, split right).
+  `hc run --bg` alone puts nothing in the layout (Enric sees no tab).
 - Name every tab you create for a task (`--name-tab`), so Enric can find it.
-- Focus: rodeo's focus is not in the document, so there is no way yet to move
-  Enric's view. Tell him which tab to look at.
+- Focus: hc-tui's focus is not in the document, so there is no way to move
+  Enric's view. Tell him which space and tab to open (Ctrl+B `w` lists workspaces).
 - Space names: a space's `name` can be empty; `where` then shows its folder name.
 
 ## Local notes (hand-written)
@@ -109,5 +112,5 @@ Enter**. If the terminal exits with "folder isn't trusted", start it again.
 
 ### Updating this skill
 After a Herdr update: `hc --skill > hc-manual.md`, `herdr-app --skill > herdr-app-manual.md`,
-re-check the `herdr-app` doc shape (`doc.get`) still matches `rodeo-split.py`, keep this
+re-check the `herdr-app` doc shape (`doc.get`) still matches `layout-split.py`, keep this
 SKILL.md and `local-notes.md`, then `chezmoi re-add ~/.agents/skills/herdr`.

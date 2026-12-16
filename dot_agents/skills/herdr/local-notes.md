@@ -1,6 +1,6 @@
 # Herdr local notes
 
-Lessons learned driving agents through Herdr (herdr-core `hc` + rodeo). The legacy
+Lessons learned driving agents through Herdr (herdr-core `hc` + hc-tui). The legacy
 `herdr agent/pane/workspace` CLI is gone from daily use; don't follow old notes that use it.
 
 ## Starting agents
@@ -10,7 +10,8 @@ Lessons learned driving agents through Herdr (herdr-core `hc` + rodeo). The lega
 - A folder Claude has never opened shows the trust dialog first; Enter = "No, exit". Enric answers it (↓, Enter).
   Starting in an already-trusted folder (your own cwd) and naming other paths in the brief avoids it.
 - Brief in a file, task line short: "Read <brief> and do it. Report to <your address> with hc send when done or stuck."
-- The child lands in a new tab of your space: name it with `rodeo-split.py --beside <t> --name-tab <name>`.
+- The child is not in the layout (Enric can't see it in hc-tui) until you place it: `layout-split.py --move <t> --new-tab <name>`
+  (or `--move <t> --new-space NAME --folder DIR`, then `--beside <t> --name-tab NAME`).
 
 ## Waiting and reading
 
@@ -31,7 +32,7 @@ Lessons learned driving agents through Herdr (herdr-core `hc` + rodeo). The lega
 - Remove: stop its terminals first (`hc kill`, `hc rm`), harvest outputs, then `git worktree remove <path>`
   (`--force` with untracked files). Ask Enric before removing anything.
 
-## Layout (rodeo)
+## Layout (hc-tui)
 
-- Layout = hc doc `herdr-app`; edit with `rodeo-split.py` (split, move, rename tab). See SKILL.md.
-- No API to move Enric's focus yet: say which tab to look at.
+- Layout = hc doc `herdr-app`; edit with `layout-split.py` (split, move, rename tab). See SKILL.md.
+- No API to move Enric's focus: say which space and tab to open (Ctrl+B w = workspace navigation).

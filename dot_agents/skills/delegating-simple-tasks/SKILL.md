@@ -5,7 +5,7 @@ description: Use when a self-contained chunk of a task, one that does not need t
 
 # Delegating Simple Tasks to Cheaper Agents
 
-Spin up Haiku/Sonnet-class agents in Herdr (rodeo) tabs for the mechanical parts, keep the thinking and the verification yourself.
+Spin up Haiku/Sonnet-class agents in Herdr (hc-tui) tabs for the mechanical parts, keep the thinking and the verification yourself.
 
 **Core test: does the chunk need this conversation's context?** A fresh delegate only carries the brief, a few hundred tokens instead of your whole context, so every turn it takes is far cheaper than yours. If the chunk can be fully described in one self-contained paragraph without the history, hand it off. If it depends on what was discussed, decided or seen earlier, keep it.
 
@@ -25,11 +25,11 @@ Spin up Haiku/Sonnet-class agents in Herdr (rodeo) tabs for the mechanical parts
 
 1. **Locate first.** Find the files, lines, and target values yourself. Confirm referenced assets really exist (`ls` the exact path, do not trust a scrolled listing).
 2. **Check the environment:** `test -n "${HC_TERMINAL_ID:-}"`. If it fails, fall back to the harness's own subagent tool. (The legacy `HERDR_ENV` / `herdr agent ...` CLI is gone; see the herdr skill.)
-3. **One terminal per task, in your own cwd.** `hc run --bg` opens it as a new tab in your space. Always use your own trusted cwd, never the session scratchpad or another fresh directory: Claude shows a "do you trust this folder?" dialog in any new directory (Enter = "No, exit"), and only Enric may answer it. Give scratch paths inside the brief instead. With bypass permissions the delegate can still write there.
+3. **One terminal per task, in your own cwd.** `hc run --bg` does not show it in hc-tui by itself; place it as a named tab of your space with `layout-split.py --move` (below). Always use your own trusted cwd, never the session scratchpad or another fresh directory: Claude shows a "do you trust this folder?" dialog in any new directory (Enter = "No, exit"), and only Enric may answer it. Give scratch paths inside the brief instead. With bypass permissions the delegate can still write there.
 4. **Start the cheap agent with permissions bypassed and the brief as its first prompt.** Nobody is watching the delegate's pane, so any approval prompt stalls it until you notice. `acceptEdits` is not enough: it covers file edits only, and every shell command still prompts. Model flags go after `--`; run `<agent> --help` for the kind's exact flags. Also start delegates with no MCP servers: they do not need them, startup is faster, and the "new MCP servers found" dialog that swallows the first prompt never appears.
    ```bash
    hc run --bg --name <task> --cwd "$PWD" claude --model haiku --permission-mode bypassPermissions --strict-mcp-config "<brief>"
-   uv run --no-project python ~/.agents/skills/herdr/rodeo-split.py --beside <address> --name-tab <task>   # name its tab
+   uv run --no-project python ~/.agents/skills/herdr/layout-split.py --move <address> --new-tab <task>   # put it in the layout as a named tab
    ```
    Bypass is acceptable because the brief is narrow, you located the files, and you verify the result. Do not widen the brief to compensate.
 5. **Wait for them all**, never poll: `hc wait --children all` (or `hc wait <address>` per delegate), then `hc read <address> --lines 200`. Write the brief as below; ask for the reply in a file if it is long.

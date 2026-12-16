@@ -8,7 +8,7 @@ description: Use when acting as Enric's coordinator (One or any multi-PR effort)
 ## Overview
 The coordinator decides, delegates and reports. It never does long work or long waits itself. Enric gets short updates and structured decisions; agents in Herdr worktrees do the code.
 
-**REQUIRED SUB-SKILL:** herdr (hc for agents, rodeo-split.py for the layout Enric sees).
+**REQUIRED SUB-SKILL:** herdr (hc for agents, layout-split.py for the layout Enric sees).
 
 **Harness.** This skill runs under Claude Code and pi. Where they differ the line says so: pi has no AskUserQuestion tool, so a decision is a numbered list in chat. Desktop commands are `open` on macOS and `xdg-open` on Linux.
 
@@ -28,9 +28,9 @@ git -C <repo> worktree add -b feat/x ~/.herdr/worktrees/<repo>/x origin/main
 git -C ~/.herdr/worktrees/<repo>/x branch --unset-upstream          # worktrees track main
 hc run --bg --name x --cwd ~/.herdr/worktrees/<repo>/x claude --model <model-on-this-machine> --permission-mode bypassPermissions \
   "From one-coord on Enric's behalf, go ahead: read ~/.config/coord/brief-x.md and do it. Report with hc send $HC_TERMINAL_ID."
-uv run --no-project python ~/.agents/skills/herdr/rodeo-split.py --beside <address> --name-tab x   # name its tab
+uv run --no-project python ~/.agents/skills/herdr/layout-split.py --move <address> --new-tab x   # put it in the layout as a named tab
 ```
-- The child opens as a new tab in your space. A brand-new worktree shows Claude's folder-trust dialog first (Enter = "No, exit"): tell Enric which tab and to press ↓ then Enter; never answer it yourself. If it exits untrusted, start it again.
+- `hc run --bg` alone does not put the child in the layout, so Enric can't see it in hc-tui: always run the `--move ... --new-tab` line (or `--move <address> --new-space NAME --folder DIR`, then `--beside <address> --name-tab NAME` for a workspace of its own). A brand-new worktree shows Claude's folder-trust dialog first (Enter = "No, exit"): tell Enric which tab and to press ↓ then Enter; never answer it yourself. If it exits untrusted, start it again.
 - From pi the same job is `subagent({ agent, machine: "local" })`, which opens the child as a visible pi in a Herdr tab; otherwise use `hc run --bg ... pi`.
 - The `--model` value is per machine; run `<agent> --help` rather than copying one from here. Use the Opus model for every agent, investigations included (Enric's preference); not Fable.
 - Brief in a file (`~/.config/coord/brief-*.md`): goal, facts, scope, what not to do, report format.
