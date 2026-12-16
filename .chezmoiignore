@@ -1,5 +1,6 @@
 README.md
 install.sh
+homebrew-tap
 
 # pi - machine-local / volatile files
 .pi/agent/auth.json

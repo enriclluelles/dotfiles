@@ -1,0 +1,12 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Link this repo's homebrew-tap/ folder in as the enric/local tap, so the Brewfile can name its casks.
+# Re-runs when a cask changes:
+# {{ range (glob (joinPath .chezmoi.sourceDir "homebrew-tap/Casks/*.rb")) }}{{ include . | sha256sum }} {{ end }}
+set -euo pipefail
+
+command -v brew >/dev/null 2>&1 || exit 0
+taps="$(brew --repository)/Library/Taps/enric"
+mkdir -p "$taps"
+ln -sfn "{{ .chezmoi.sourceDir }}/homebrew-tap" "$taps/homebrew-local"
+{{ end -}}
