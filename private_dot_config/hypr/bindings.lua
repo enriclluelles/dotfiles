@@ -28,10 +28,6 @@
 -- o.bind("SUPER + H", nil, "voxtype record toggle")
 -- o.bind("SUPER + PERIOD", nil, "omarchy-shell shell toggle omarchy.emojis")
 
--- Isolate WhatsApp with its own user-data-dir so closing/switching Chromium profiles never loses auth
-hl.unbind("SUPER + SHIFT + ALT + G")
-o.bind("SUPER + SHIFT + ALT + G", "WhatsApp", "omarchy-launch-or-focus-webapp WhatsApp 'https://web.whatsapp.com/' --user-data-dir=" .. (os.getenv("HOME") or "") .. "/.local/share/whatsapp-webapp")
-
 -- Play/Pause media with SUPER + F5
 o.bind("SUPER + F5", "Play/Pause", "omarchy-shell media playPause", { locked = true })
 
