@@ -32,6 +32,7 @@ uv run --no-project python ~/.agents/skills/herdr/rodeo-split.py --beside <addre
 ```
 - The child opens as a new tab in your space. A brand-new worktree shows Claude's folder-trust dialog first (Enter = "No, exit"): tell Enric which tab and to press ↓ then Enter; never answer it yourself. If it exits untrusted, start it again.
 - From pi the same job is `subagent({ agent, machine: "local" })`, which opens the child as a visible pi in a Herdr tab; otherwise use `hc run --bg ... pi`.
+- When Enric asks for an Amp worker, use `herdr-spawn <repo> <slug> "<prompt>" --agent amp` instead of the manual worktree and launch steps. Expand the coordinator's `$HC_TERMINAL_ID` into the prompt before launch. Keep one local Amp thread per task: send follow-ups to the same worker with `hc send`, and have it report back to that coordinator address.
 - The `--model` value is per machine; run `<agent> --help` rather than copying one from here. Use the Opus model for every agent, investigations included (Enric's preference); not Fable.
 - Brief in a file (`~/.config/coord/brief-*.md`): goal, facts, scope, what not to do, report format.
 - Every prompt says: push with `git push -u origin HEAD`, **never** to main/master; don't reply on PRs/Slack; report briefly with `hc send $HC_TERMINAL_ID "..."`.
