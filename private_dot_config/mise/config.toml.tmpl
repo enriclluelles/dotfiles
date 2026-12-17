@@ -68,3 +68,8 @@ cursor-agent = { version = "latest", bin_path = "bin", strip_components = "0", u
 gemini = { version = "latest", allow_builds = ["@github/keytar", "node-pty"] }
 zig = "0.16.0"
 {{- end }}
+{{- if eq .chezmoi.hostname "Enrics-MacBook-Pro" }}
+rust = "1.96.0"
+{{- else if eq .chezmoi.hostname "central" }}
+amp = { version = "0.0.1797422445-g4c8a6f", allow_builds = ["@ampcode/cli"] }
+{{- end }}
