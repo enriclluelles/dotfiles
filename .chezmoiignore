@@ -20,6 +20,7 @@ install.sh
 
 # Hyprland is the Omarchy/Linux compositor; nothing reads this on a Mac.
 .config/hypr
+.config/omarchy
 # sudo askpass popup depends on ghostty + Hyprland float rule.
 .local/bin/sudo-askpass
 # Sunshine display guard: Hyprland/Omarchy + KMS streaming host only.
