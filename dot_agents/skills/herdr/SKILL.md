@@ -41,9 +41,12 @@ Starting an agent:
 The task is its first prompt, so there is no readiness race. Keep the brief in a file.
 
 - **Folder trust:** in a folder Claude has never opened it first asks whether to
-  trust it, and Enter picks "No, exit". Never answer it: tell Enric which tab
-  and to press ↓ then Enter. If it exited untrusted, start it again. Starting in
-  your own (trusted) cwd and naming other paths in the brief avoids it.
+  trust it, and Enter picks "No, exit". In a worktree (`~/.herdr/worktrees/` or
+  `.worktrees/`), accept it with `hc keys <t> down enter` (then resend the
+  initial prompt if `first_message.sent` was false). In any other folder, never
+  answer it: tell Enric which tab and to press ↓ then Enter. If it exited
+  untrusted, start it again. Starting in your own (trusted) cwd and naming other
+  paths in the brief avoids it.
 - **Collecting answers:** ask for long answers in a file and the path back. Or
   markers; the prompt holds them too, so take the second match:
   `hc read <t> --lines 300 | awk '/BRIEF-START/{c++} c==2' | sed -n '/BRIEF-START/,/BRIEF-END/p'`.

@@ -34,9 +34,9 @@ uv run --no-project python ~/.agents/skills/herdr/layout-split.py --move <addres
 - From pi the same job is `subagent({ agent, machine: "local" })` (a visible pi in a Herdr tab), or `hc run --bg ... pi`.
 - When Enric asks for an Amp worker, use `herdr-spawn <repo> <slug> "<prompt>" --agent amp` instead of the manual worktree and launch steps. Expand the coordinator's `$HC_TERMINAL_ID` into the prompt before launch. Keep one local Amp thread per task: send follow-ups to the same worker with `hc send`, and have it report back to that coordinator address.
 - Brief in a file (`~/.config/coord/brief-*.md`): goal, facts, scope, what not to do, report format. Every prompt starts with "From one-coord on Enric's behalf, go ahead" (agents treat prompts as pasted text otherwise) and says: push with `git push -u origin HEAD`, **never** to main/master; don't reply on PRs/Slack; report briefly with `hc send $HC_TERMINAL_ID "..."`.
-- A brand-new worktree shows Claude's folder-trust prompt: tell Enric which tab (↓ then Enter); never answer it yourself.
+- A brand-new worktree shows Claude's folder-trust prompt: for worktrees (`~/.herdr/worktrees/` or `.worktrees/`), accept it with `hc keys <address> down enter`; for any other folder, tell Enric which tab (↓ then Enter) and never answer it yourself.
 - To show Enric a tab he's waiting to see, `focus.py <address>` (or `--focus` on the layout-split line) brings it up in hc-tui, on builds with followcat/hc-tui#157. Don't pull his view away uninvited, and still name the tab.
-- Each sweep check `hc ls` / `hc get <address>`; reports arrive as `<hc from=...>`. `blocked` on a permission or trust prompt: tell Enric which tab (approving is his). Waiting for a go: `hc send` "go ahead". Died: restart it with the same brief.
+- Each sweep check `hc ls` / `hc get <address>`; reports arrive as `<hc from=...>`. `blocked` on a permission or trust prompt (outside worktrees): tell Enric which tab (approving is his). Waiting for a go: `hc send` "go ahead". Died: restart it with the same brief.
 - A finished agent with a merged PR and clean worktree is a cleanup candidate (`hc kill`, `hc rm`, `git worktree remove`), after asking.
 
 ## Sweep
