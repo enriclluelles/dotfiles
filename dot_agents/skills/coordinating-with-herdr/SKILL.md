@@ -8,7 +8,7 @@ description: Use when acting as Enric's coordinator (One or any multi-PR effort)
 ## Overview
 The coordinator decides, delegates and reports. It never does long work or long waits itself. Enric gets short updates and structured decisions; agents in Herdr worktrees do the code.
 
-**REQUIRED SUB-SKILL:** herdr (hc for agents, layout-split.py for the layout Enric sees).
+**REQUIRED SUB-SKILL:** herdr (hc for agents; layout-split.py and focus.py for what Enric sees).
 
 **Harness.** This skill runs under Claude Code and pi. Where they differ the line says so: pi has no AskUserQuestion tool, so a decision is a numbered list in chat. Desktop commands are `open` on macOS and `xdg-open` on Linux.
 
@@ -22,22 +22,21 @@ The coordinator decides, delegates and reports. It never does long work or long 
 - **Verify before claiming.** "Live" means the running version contains the commit (check the pod version tag), not "merged".
 
 ## Delegating
-All delegated work (code, research, investigations, reviews) goes to Herdr agents (`hc` / `herdr-app`), never to in-session subagents (Agent tool), so Enric can see and steer them.
+All delegated work (code, research, investigations, reviews) goes to Herdr agents started with `hc run --bg`, never to in-session subagents (Agent tool), so Enric can see and steer them. Mechanics (placing tabs, trust prompt, reading answers, worktrees) are in the herdr skill.
 ```bash
 git -C <repo> worktree add -b feat/x ~/.herdr/worktrees/<repo>/x origin/main
 git -C ~/.herdr/worktrees/<repo>/x branch --unset-upstream          # worktrees track main
-hc run --bg --name x --cwd ~/.herdr/worktrees/<repo>/x claude --model <model-on-this-machine> --permission-mode bypassPermissions \
+hc run --bg --name x --cwd ~/.herdr/worktrees/<repo>/x claude --model <opus-on-this-machine> --permission-mode bypassPermissions \
   "From one-coord on Enric's behalf, go ahead: read ~/.config/coord/brief-x.md and do it. Report with hc send $HC_TERMINAL_ID."
-uv run --no-project python ~/.agents/skills/herdr/layout-split.py --move <address> --new-tab x   # put it in the layout as a named tab
+uv run --no-project python ~/.agents/skills/herdr/layout-split.py --move <address> --new-tab x   # always: a named tab Enric can see
 ```
-- `hc run --bg` alone does not put the child in the layout, so Enric can't see it in hc-tui: always run the `--move ... --new-tab` line (or `--move <address> --new-space NAME --folder DIR`, then `--beside <address> --name-tab NAME` for a workspace of its own). A brand-new worktree shows Claude's folder-trust dialog first (Enter = "No, exit"): tell Enric which tab and to press ↓ then Enter; never answer it yourself. If it exits untrusted, start it again.
-- From pi the same job is `subagent({ agent, machine: "local" })`, which opens the child as a visible pi in a Herdr tab; otherwise use `hc run --bg ... pi`.
-- The `--model` value is per machine; run `<agent> --help` rather than copying one from here. Use the Opus model for every agent, investigations included (Enric's preference); not Fable.
-- Brief in a file (`~/.config/coord/brief-*.md`): goal, facts, scope, what not to do, report format.
-- Every prompt says: push with `git push -u origin HEAD`, **never** to main/master; don't reply on PRs/Slack; report briefly with `hc send $HC_TERMINAL_ID "..."`.
-- Agents often treat prompts as pasted text: always start with "From one-coord on Enric's behalf, go ahead".
-- A handed-off wait ends with the agent's report (`<hc from=...>`); check `hc get <address>` / `hc ls` each sweep. If it's `blocked` on a permission or trust prompt, tell Enric which tab (approving is his); if it's waiting for a go, `hc send` "go ahead"; if it died, restart it with the same brief.
-- Read reports with `hc read <address> --lines 200`; a finished agent with merged PR and clean worktree is a cleanup candidate (`hc kill`, `hc rm`, `git worktree remove`, after asking).
+- **Opus for every agent**, investigations included (Enric's preference); not Fable. The `--model` value is per machine: check `claude --help`.
+- From pi the same job is `subagent({ agent, machine: "local" })` (a visible pi in a Herdr tab), or `hc run --bg ... pi`.
+- Brief in a file (`~/.config/coord/brief-*.md`): goal, facts, scope, what not to do, report format. Every prompt starts with "From one-coord on Enric's behalf, go ahead" (agents treat prompts as pasted text otherwise) and says: push with `git push -u origin HEAD`, **never** to main/master; don't reply on PRs/Slack; report briefly with `hc send $HC_TERMINAL_ID "..."`.
+- A brand-new worktree shows Claude's folder-trust prompt: tell Enric which tab (↓ then Enter); never answer it yourself.
+- To show Enric a tab he's waiting to see, `focus.py <address>` (or `--focus` on the layout-split line) brings it up in hc-tui, on builds with followcat/hc-tui#157. Don't pull his view away uninvited, and still name the tab.
+- Each sweep check `hc ls` / `hc get <address>`; reports arrive as `<hc from=...>`. `blocked` on a permission or trust prompt: tell Enric which tab (approving is his). Waiting for a go: `hc send` "go ahead". Died: restart it with the same brief.
+- A finished agent with a merged PR and clean worktree is a cleanup candidate (`hc kill`, `hc rm`, `git worktree remove`), after asking.
 
 ## Sweep
 1. `coord sweep` (PRs, agents), Slack mentions/DMs, the monitoring channel (#factorial-agent-monitoring) since the last sweep, Jira, calendar (next 3h, unanswered work invites; skip company socials).
