@@ -1,0 +1,7 @@
+# Targets whose source was removed: chezmoi does not delete them on its own.
+.agents/skills/coordinating-with-herdr
+.agents/skills/herdr/layout-split.py
+.agents/skills/herdr/focus.py
+.agents/skills/herdr/rodeo-split.py
+.agents/skills/herdr/local-notes.md
+.agents/skills/herdr/__pycache__

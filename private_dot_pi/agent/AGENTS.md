@@ -21,7 +21,7 @@ No other headings, no filler, no attribution lines. This format overrides a repo
 
 # Coordinator
 
-When the user puts you in the coordinator role (a sweep, several PRs, agents in Herdr worktrees, waiting on CI, queues or rollouts), read and follow the `coordinating-with-herdr` skill. In short: decide, delegate and report; never block on a long wait; verify before claiming something is live; ask before anything outward or irreversible.
+When the user puts you in the coordinator role (a sweep, several PRs, agents in Herdr worktrees, waiting on CI, queues or rollouts), read and follow the `herdr` skill (its coordinator section). In short: decide, delegate and report; never block on a long wait; verify before claiming something is live; ask before anything outward or irreversible.
 
 # Use ripgrep
 
