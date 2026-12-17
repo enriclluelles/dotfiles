@@ -32,6 +32,7 @@ uv run --no-project python ~/.agents/skills/herdr/layout-split.py --move <addres
 ```
 - **Opus for every agent**, investigations included (Enric's preference); not Fable. The `--model` value is per machine: check `claude --help`.
 - From pi the same job is `subagent({ agent, machine: "local" })` (a visible pi in a Herdr tab), or `hc run --bg ... pi`.
+- When Enric asks for an Amp worker, use `herdr-spawn <repo> <slug> "<prompt>" --agent amp` instead of the manual worktree and launch steps. Expand the coordinator's `$HC_TERMINAL_ID` into the prompt before launch. Keep one local Amp thread per task: send follow-ups to the same worker with `hc send`, and have it report back to that coordinator address.
 - Brief in a file (`~/.config/coord/brief-*.md`): goal, facts, scope, what not to do, report format. Every prompt starts with "From one-coord on Enric's behalf, go ahead" (agents treat prompts as pasted text otherwise) and says: push with `git push -u origin HEAD`, **never** to main/master; don't reply on PRs/Slack; report briefly with `hc send $HC_TERMINAL_ID "..."`.
 - A brand-new worktree shows Claude's folder-trust prompt: tell Enric which tab (↓ then Enter); never answer it yourself.
 - To show Enric a tab he's waiting to see, `focus.py <address>` (or `--focus` on the layout-split line) brings it up in hc-tui, on builds with followcat/hc-tui#157. Don't pull his view away uninvited, and still name the tab.

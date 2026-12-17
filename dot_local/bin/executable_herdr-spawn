@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # herdr-spawn: create a git worktree checkout and start an agent in herdr-app (or hc).
 #
-#   herdr-spawn <repo-dir> <slug> ["<prompt>"] [--no-focus] [--agent claude|pi]
+#   herdr-spawn <repo-dir> <slug> ["<prompt>"] [--no-focus] [--agent claude|pi|amp]
 #
 # Worktrees land in ${HERDR_WORKTREES_DIR:-$HOME/.herdr/worktrees}/<repo>/<branch-slug>,
 # matching herdr-app's built-in worktree mod.
 set -euo pipefail
 
 usage() {
-  echo "usage: herdr-spawn <repo-dir> <slug> [\"<prompt>\"] [--no-focus] [--agent claude|pi]" >&2
+  echo "usage: herdr-spawn <repo-dir> <slug> [\"<prompt>\"] [--no-focus] [--agent claude|pi|amp]" >&2
   exit 2
 }
 
@@ -57,21 +57,30 @@ if [ ! -d "$wt_dir" ]; then
   git -C "$wt_dir" branch --unset-upstream >/dev/null 2>&1 || true
 fi
 
+argv=("$agent")
+if [[ "$agent" == amp ]]; then
+  argv+=(--executor local)
+fi
+
 if command -v herdr-app >/dev/null && herdr-app status >/dev/null 2>&1; then
   payload="$(jq -cn \
     --arg name "$slug" \
     --arg folder "$wt_dir" \
-    --arg agent "$agent" \
+    --argjson argv "$(jq -cn --args '$ARGS.positional' -- "${argv[@]}")" \
     --arg task "$prompt" \
     --argjson focus "$focus" \
-    '{name: $name, folder: $folder, argv: [$agent], focus: $focus} + (if $task != "" then {task: $task} else {} end)')"
+    '{name: $name, folder: $folder, argv: $argv, focus: $focus} + (if $task != "" then {task: $task} else {} end)')"
   res="$(herdr-app do space.new "$payload")"
   echo "herdr-spawn: $slug ($branch) -> $res"
 else
-  args=(run --bg --keep --name "$slug" --cwd "$wt_dir" "$agent")
-  if [ -n "$prompt" ]; then
-    args+=("$prompt")
+  if [[ -n "$prompt" ]]; then
+    if [[ "$agent" == amp ]]; then
+      # Amp reads the initial interactive message from stdin, not argv.
+      argv=(bash -c 'exec amp --executor local <<<"$1"' _ "$prompt")
+    else
+      argv+=("$prompt")
+    fi
   fi
-  out="$(hc "${args[@]}")"
+  out="$(hc run --bg --keep --name "$slug" --cwd "$wt_dir" -- "${argv[@]}")"
   echo "herdr-spawn (headless): $slug ($branch) -> $out"
 fi
