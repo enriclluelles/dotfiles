@@ -183,7 +183,9 @@ class Terms:
     def __init__(self, hc, machine):
         self.machine = machine
         self.by = {}
+        self.every = {}  # full address -> facts, every machine this core lists
         for t in hc.call("terminal.list", all=True)["terminals"]:
+            self.every[t["address"]] = t
             m, _, bare = t["address"].rpartition("/")
             if (m or None) == machine:
                 self.by[bare] = t
@@ -191,6 +193,14 @@ class Terms:
                     self.by.setdefault(t["name"], t)
 
     def state(self, term):
+        if term and "/" in term:
+            # A pane of another machine's terminal: judge it by its full address as this
+            # layout's own core names it; if that core can't see it, don't guess.
+            full = term if self.machine is None else None
+            t = self.every.get(full) if full else None
+            if not t:
+                return "unknown"
+            return "live" if t.get("state") == "live" else "finished"
         t = self.by.get(term)
         if not t:
             return "missing"
@@ -229,9 +239,9 @@ def render(layout, terms):
             lines.append(f"  tab {tab.get('name') or '(unnamed)'!r}")
             for b in leaves(tab["root"]):
                 t = term_of(b)
-                info = terms.by.get(t, {}) if terms else {}
+                info = (terms.by.get(t) or terms.every.get(t) or {}) if terms else {}
                 st = terms.state(t) if terms else "?"
-                flag = "" if st == "live" else "   <- stale"
+                flag = "" if st in ("live", "unknown") else "   <- stale"
                 lines.append(f"    {t:<6} {info.get('name') or '':<20} {st}{flag}")
     return lines
 
@@ -484,6 +494,8 @@ def cmd_rm(hc, a, terms, what):
         if what == "space":
             sp = space_by(layout, a.target)
             if not sp:
+                if a.target in terms.label_spaces():
+                    return f"{a.target!r} is a label space: it goes away when its terminals end (ask Enric, then hc kill/rm them)"
                 return f"no space {a.target!r}"
             gone = [sp]
             terms_in = [term_of(b) for t in sp["tabs"] for b in leaves(t["root"])]
@@ -493,9 +505,9 @@ def cmd_rm(hc, a, terms, what):
             if not tab:
                 return f"{t} is not in this layout"
             terms_in = [term_of(b) for b in leaves(tab["root"])]
-        live = [t for t in terms_in if terms.state(t) == "live"]
+        live = [t for t in terms_in if terms.state(t) in ("live", "unknown")]
         if live and not a.drop_live:
-            names = ", ".join(f"{t} ({terms.by[t].get('name') or terms.by[t].get('agent') or ''})" for t in live)
+            names = ", ".join(f"{t} ({(terms.by.get(t) or terms.every.get(t) or {}).get('name') or ''})" for t in live)
             return f"refusing: live terminals in it: {names}. Ask Enric, stop them (hc kill/rm), or --drop-live"
         if what == "space":
             layout["spaces"] = [s for s in layout["spaces"] if s is not gone[0]]
@@ -529,7 +541,7 @@ def cmd_repair(hc, a, terms):
                         b["content"]["terminal"] = new
                         loose.pop(new)
                         report.append(f"{space_label(sp)} / {tab.get('name')}: {old} -> {new}")
-                    elif terms.state(old) == "missing" or a.finished:
+                    elif terms.state(old) == "missing" or (a.finished and terms.state(old) == "finished"):
                         b["content"]["terminal"] = None
                         report.append(f"{space_label(sp)} / {tab.get('name')}: drop {old} ({terms.state(old)})")
                     else:  # finished but not removed: its output is still readable, keep it
