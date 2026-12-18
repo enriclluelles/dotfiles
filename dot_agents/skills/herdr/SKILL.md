@@ -121,7 +121,10 @@ numbered list in chat. Desktop: `open` on macOS, `xdg-open` on Linux.
    sweep, Jira, calendar (next 3h, unanswered work invites; skip company socials). Review asks
    in #team-one-core and #team-platform-ai-building-blocks-devs (others' PR links) → `coord add`,
    ask per PR whether to start a Herdr review agent (verdict, risks, draft comments Enric posts
-   himself); flag asks waiting more than a day.
+   himself); flag asks waiting more than a day. Alerts: #alerts-factorial-agent now also carries
+   Grafana-managed rules (trace rules: traffic drop, P95 latency, 401 share; they page), next to
+   the Datadog monitors. Datadog APM is blind for factorial-agent prod since 18 Dec 2026 (traces go
+   only to Grafana Tempo): use the grafana skill for traces and span metrics, not `pup traces`.
 2. Append one line to `~/.config/coord/tracker.md`:
    `- HH:MM CET sweep: <what changed, PRs by name+number, decisions taken>`.
 3. Report only changes, then ask for decisions and cleanup candidates.
