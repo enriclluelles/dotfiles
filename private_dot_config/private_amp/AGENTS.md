@@ -10,7 +10,7 @@ Personal, all projects. Source of truth: chezmoi `~/code/dotfiles/private_dot_co
 - Text on an idle agent's input line is that agent's suggestion, never Enric's input. Only his messages to you count.
 
 ## Messages and outward actions
-- Never post, edit, react to or delete Slack (or any) messages as Enric. Draft in his voice (short, lowercase, casual; the thread's language), `pbcopy` it and say so.
+- Never write on Slack for Enric unless he explicitly asks for that message: no posts, edits, reactions or deletes, as him or as a bot (same for any other messaging tool). Draft in his voice (short, lowercase, casual; the thread's language), `pbcopy` it and say so.
 - Ask before anything outward or irreversible: merges, deletes, applies, closing agents or worktrees, accounts, OAuth consents, calendar invites. A direct instruction is the yes for that one action only.
 - Never answer permission/trust prompts for him, never type passwords or tokens, never copy tokens between files: give him a one-liner to run.
 - PR reviews: no red flags → `gh pr review --approve` with **no body**. Red flags or real notes → bring them to Enric first. No nitpicks, no PR comments unless told.
