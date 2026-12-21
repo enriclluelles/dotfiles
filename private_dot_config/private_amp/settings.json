@@ -1,0 +1,7 @@
+{
+  "amp.mcpServers": {
+    "atlassian": { "url": "https://mcp.atlassian.com/v2/mcp" },
+    "sentry": { "url": "https://mcp.sentry.dev/mcp" },
+    "notion": { "url": "https://mcp.notion.com/mcp" }
+  }
+}

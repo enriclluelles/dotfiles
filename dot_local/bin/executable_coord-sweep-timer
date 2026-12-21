@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# coord-sweep-timer: asks the Amp coordinator for a sweep on a fixed cadence.
+# Every 15 min, hourly between 00:00 and 08:00 (Europe/Madrid). Sends only when
+# the coordinator is idle (`hc send --if idle`); a busy or missing one is skipped.
+#
+# Start (own Herdr tab, survives its parent):
+#   hc run --bg --name sweep-timer --no-parent --outlive-parent \
+#     --label herdr.space=coordinator --label herdr.tab=sweep-timer coord-sweep-timer
+# Stop: hc kill sweep-timer
+#
+# Env: COORD_TARGET (default amp-coordinator), COORD_TZ (default Europe/Madrid),
+#      COORD_ONCE=1 to try a single send now and exit.
+set -u
+
+TARGET="${COORD_TARGET:-amp-coordinator}"
+TZONE="${COORD_TZ:-Europe/Madrid}"
+PROMPT="Sweep timer: run a sweep now, as in the herdr skill's Sweep section and ~/.config/coord/handoff-amp.md (coord sweep, hc ls agents, Slack DMs/mentions, alert channels, Datadog/PagerDuty, Jira, calendar next 3h). Append the tracker line, report only changes, then decisions as a numbered list."
+
+log() { printf '%s %s\n' "$(TZ="$TZONE" date '+%F %H:%M:%S')" "$*"; }
+
+send_sweep() {
+  if ! hc get "$TARGET" >/dev/null 2>&1; then
+    log "skip: no live terminal named $TARGET"
+    return
+  fi
+  if out=$(hc send --if idle "$TARGET" "$PROMPT" 2>&1); then
+    log "sent sweep to $TARGET"
+  else
+    log "skip: $TARGET not idle (${out//$'\n'/ })"
+  fi
+}
+
+if [[ "${COORD_ONCE:-0}" == 1 ]]; then
+  send_sweep
+  exit 0
+fi
+
+log "started: target=$TARGET tz=$TZONE (15 min day, hourly 00-08)"
+while :; do
+  # Sleep to the next quarter-hour boundary.
+  now=$(date +%s)
+  sleep $(( 900 - now % 900 ))
+  hour=$((10#$(TZ="$TZONE" date +%H)))
+  minute=$((10#$(TZ="$TZONE" date +%M)))
+  if (( hour < 8 && minute >= 15 )); then
+    continue
+  fi
+  send_sweep
+done
