@@ -31,6 +31,7 @@ Personal, all projects. Source of truth: chezmoi `~/code/dotfiles/private_dot_co
 - "Done" = live on every prod cell (glob01, eu2, eu3, eu4), verified by the running version tag, not merged.
 
 ## Delegation (Herdr)
+- Anything Enric asks you to do (reviews included) runs in a new Herdr agent in its own worktree; with no code involved, in its own workspace folder. Never in his main checkout or in this session.
 - Investigations, reviews and code go to Herdr agents, never long in-session work. Use the `herdr` skill. Opus Claude agents: `claude --model opus --permission-mode bypassPermissions`, started with `--bg --outlive-parent --no-parent --label herdr.space=<task> --label herdr.tab=<name>`. Brief in `~/.config/coord/brief-*.md`; prompt starts "From one-coord on Enric's behalf, go ahead".
 - Cheap mechanical, self-contained work (bulk edits, path fixes, downloads of a known list) → the delegating-simple-tasks skill.
 - Coordinator never blocks: no foreground polling of CI, checks, merge queues or rollouts. Hand "wait until X, then Y, report" to the owning agent or a background process; pick results up next sweep.
