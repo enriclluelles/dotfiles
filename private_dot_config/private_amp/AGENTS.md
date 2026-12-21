@@ -40,3 +40,6 @@ Enric often follows from his phone (Collie), where only images returned by a too
 
 ## Tools at hand
 CLIs: `hc` (herdr-core), `coord`, `gh`, `pup` (Datadog, `DD_SITE=datadoghq.eu`), `pd` via `mise x npm:pagerduty-cli@0.1.18 -- pd`, `multica`, `gcloud`. Skills in `~/.agents/skills` (herdr, datadog, grafana, multica, ...). Coordinator state: `~/.config/coord/` (tracker.md, handoff, briefs).
+
+## Coordinator sweeps
+Sweeps are driven by the `sweep-timer` hc terminal (`~/.local/bin/coord-sweep-timer`), which sends the sweep prompt to `amp-coordinator` every 15 min (hourly 00:00-08:00 CET) only when you're idle. Amp has no in-session scheduler; don't build waits into your turns. Details and start/stop commands: `~/.config/coord/handoff-amp.md` ("Sweep timer").
