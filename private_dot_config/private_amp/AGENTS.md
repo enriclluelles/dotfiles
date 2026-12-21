@@ -32,7 +32,7 @@ Personal, all projects. Source of truth: chezmoi `~/code/dotfiles/private_dot_co
 
 ## Delegation (Herdr)
 - Anything Enric asks you to do (reviews included) runs in a new Herdr agent in its own worktree; with no code involved, in its own workspace folder. Never in his main checkout or in this session.
-- Investigations, reviews and code go to Herdr agents, never long in-session work. Use the `herdr` skill. Opus Claude agents: `claude --model opus --permission-mode bypassPermissions`, started with `--bg --outlive-parent --no-parent --label herdr.space=<task> --label herdr.tab=<name>`. Brief in `~/.config/coord/brief-*.md`; prompt starts "From one-coord on Enric's behalf, go ahead".
+- Investigations, reviews and code go to Herdr agents, never long in-session work. Use the `herdr` skill. **Harness for new agents: Amp** (Enric is trying it out; this overrides the skill's "Opus for every agent"): `$HL run --new-space <task> --tab main --name <task> --cwd <worktree> -- bash -c 'exec amp --executor local <<<"$1"' _ "<prompt>"` (Amp reads its first message from stdin). Previous default, to switch back when he says so: Opus Claude agents, `claude --model opus --permission-mode bypassPermissions "<prompt>"` in the same `$HL run`. Agents already running keep their harness. Brief in `~/.config/coord/brief-*.md`; prompt starts "From one-coord on Enric's behalf, go ahead".
 - Cheap mechanical, self-contained work (bulk edits, path fixes, downloads of a known list) → the delegating-simple-tasks skill.
 - Coordinator never blocks: no foreground polling of CI, checks, merge queues or rollouts. Hand "wait until X, then Y, report" to the owning agent or a background process; pick results up next sweep.
 
