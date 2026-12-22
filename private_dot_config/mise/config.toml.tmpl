@@ -2,8 +2,8 @@
 idiomatic_version_file_enable_tools = ["ruby"]
 # Laya ships several releases a day and the older ones lack its CLIs, so the
 # default 24h release-age cooldown would leave nothing installable.
-# herdr and hc-tui move fast and we want new releases as soon as they ship.
-minimum_release_age_excludes = ["pipx:laya", "herdr", "hc-tui"]
+# herdr, hc-tui and amp move fast and we want new releases as soon as they ship.
+minimum_release_age_excludes = ["pipx:laya", "herdr", "hc-tui", "amp"]
 
 [settings.upgrade]
 auto_prune = false
@@ -36,6 +36,9 @@ claude = "latest"
 pi = "latest"
 # OpenAI Codex CLI (aqua registry, cross-platform builds).
 codex = "latest"
+# Amp CLI (npm:@ampcode/cli via the mise registry), shared across hosts
+# instead of the standalone installer in ~/.local/bin.
+amp = "latest"
 # Laya: local System 1 decision engine (PyPI only). Installed through uv on
 # both hosts; `serve` adds laya-serve, `mcp` adds laya-mcp-server.
 "pipx:laya" = { version = "latest", extras = "serve,mcp", uvx_args = "--python 3.12" }
